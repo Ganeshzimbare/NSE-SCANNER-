@@ -10,7 +10,7 @@ st.set_page_config(page_title="NSE Intraday Scanner", layout="wide")
 # --- AUTO REFRESH HAR 60 SEC ---
 st_autorefresh(interval=60 * 1000, key="refresh")
 
-st.title("⚡ NSE Intraday Scanner - Top 50 | LIVE")
+st.title("⚡ NSE Intraday Scanner - BUY / SELL + Reason")
 st.caption(f"Last Update: {datetime.datetime.now().strftime('%H:%M:%S')} | Auto-Refresh: Har 60 Sec")
 
 stocks = {
@@ -43,31 +43,69 @@ for name, symbol in stocks.items():
         low = float(df["Low"].min())
         vol = int(df["Volume"].sum())
         change = ((curr - open_p) / open_p) * 100
-        data_list.append({"Symbol": name, "Open": round(open_p,2), "Price": round(curr,2), "High": round(high,2), "Low": round(low,2), "Change %": round(change,2), "Volume": vol})
+        # Day High se kitni duri
+        dist_high = ((high - curr) / high) * 100 if high > 0 else 100
+        data_list.append({"Symbol": name, "Price": round(curr,2), "Open": round(open_p,2), "High": round(high,2), "Low": round(low,2), "Change %": round(change,2), "Volume": vol, "Dist_High_%": round(dist_high,2)})
     except: continue
 
 df_final = pd.DataFrame(data_list)
+
 if not df_final.empty:
+    # Volume ka average nikal ke High Volume check karenge
+    avg_vol = df_final["Volume"].median()
+    
+    signals = []
+    reasons = []
+    for _, row in df_final.iterrows():
+        ch = row["Change %"]
+        vol = row["Volume"]
+        dist = row["Dist_High_%"]
+        high_vol = vol > avg_vol * 1.2
+
+        if ch >= 1.5 and high_vol and dist < 0.5:
+            signals.append("🟢 STRONG BUY")
+            reasons.append(f"Top Gainer +{ch}% | High Volume | Day High ke paas hai")
+        elif ch >= 1.5 and high_vol:
+            signals.append("🟢 BUY")
+            reasons.append(f"+{ch}% up hai | Volume strong hai | Momentum me hai")
+        elif ch >= 0.8 and high_vol:
+            signals.append("🟡 WATCH")
+            reasons.append(f"+{ch}% up hai | Volume aa raha hai | Confirm hone do")
+        elif ch >= 0.5:
+            signals.append("🟡 WATCH")
+            reasons.append(f"+{ch}% up hai | Volume kam hai | Wait karo")
+        elif ch >= -0.5:
+            signals.append("⚪ NEUTRAL")
+            reasons.append(f"Sideways hai {ch}% | Koi clear move nahi")
+        elif ch < -1.5:
+            signals.append("🔴 AVOID / SELL")
+            reasons.append(f"{ch}% down hai | Gir raha hai | Pakadna mat")
+        else:
+            signals.append("🔴 AVOID")
+            reasons.append(f"{ch}% down hai | Weak hai")
+
+    df_final["Signal"] = signals
+    df_final["Reason"] = reasons
     df_final = df_final.sort_values("Change %", ascending=False)
+    df_final = df_final.drop(columns=["Dist_High_%"])
 
-c1,c2,c3 = st.columns(3)
-c1.metric("Total Stocks", len(df_final))
-c2.metric("Gainers", len(df_final[df_final["Change %"]>0]) if not df_final.empty else 0)
-c3.metric("Losers", len(df_final[df_final["Change %"]<0]) if not df_final.empty else 0)
+c1,c2,c3,c4 = st.columns(4)
+if not df_final.empty:
+    c1.metric("Total", len(df_final))
+    c2.metric("🟢 BUY", len(df_final[df_final["Signal"].str.contains("BUY")]))
+    c3.metric("🟡 WATCH", len(df_final[df_final["Signal"].str.contains("WATCH")]))
+    c4.metric("🔴 AVOID", len(df_final[df_final["Signal"].str.contains("AVOID")]))
 
-# --- TOP 10 GAINERS ---
-st.subheader("🔥 Top 10 Intraday Gainers - Yahi dekhna hai")
+st.subheader("🔥 Top 10 - Signal ke saath")
 if not df_final.empty:
     st.dataframe(df_final.head(10), use_container_width=True)
-    fig = px.bar(df_final.head(10), x="Symbol", y="Change %", color="Change %", color_continuous_scale=["yellow","green"])
+    fig = px.bar(df_final.head(10), x="Symbol", y="Change %", color="Change %", color_continuous_scale=["red","yellow","green"])
     st.plotly_chart(fig, use_container_width=True)
-    
-    st.subheader("📋 Saare 50 Stocks")
+    st.subheader("📋 Saare 50 Stocks - Signal + Reason")
     st.dataframe(df_final, use_container_width=True)
 else:
     st.error("Market band hai. Monday 9:15 ko live dikhega.")
 
-# Chart
 st.subheader("📈 Intraday Chart")
 sel = st.selectbox("Stock chuno", list(stocks.keys()))
 try:
@@ -78,4 +116,4 @@ try:
     st.plotly_chart(fig2, use_container_width=True)
 except: st.write("Chart load nahi hua")
 
-st.caption("Educational Only. Not investment advice.")
+st.caption("Educational Only. Signal logic hai, guarantee nahi. Apna SL jarur lagao.")
