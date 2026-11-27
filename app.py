@@ -2,12 +2,17 @@ import streamlit as st
 import yfinance as yf
 import pandas as pd
 import plotly.express as px
+from streamlit_autorefresh import st_autorefresh
+import datetime
 
 st.set_page_config(page_title="NSE Intraday Scanner", layout="wide")
-st.title("⚡ NSE Intraday Scanner - Top 50")
-st.warning("Market Hours: Mon-Fri 9:15 - 3:30 | Saturday-Sunday data nahi aayega")
 
-# Top 50 + Momentum
+# --- AUTO REFRESH HAR 60 SEC ---
+st_autorefresh(interval=60 * 1000, key="refresh")
+
+st.title("⚡ NSE Intraday Scanner - Top 50 | LIVE")
+st.caption(f"Last Update: {datetime.datetime.now().strftime('%H:%M:%S')} | Auto-Refresh: Har 60 Sec")
+
 stocks = {
     "RELIANCE": "RELIANCE.NS", "HDFCBANK": "HDFCBANK.NS", "ICICIBANK": "ICICIBANK.NS",
     "INFY": "INFY.NS", "TCS": "TCS.NS", "BHARTIARTL": "BHARTIARTL.NS", "LT": "LT.NS",
@@ -20,14 +25,10 @@ stocks = {
     "TECHM": "TECHM.NS", "WIPRO": "WIPRO.NS", "BEL": "BEL.NS", "TRENT": "TRENT.NS",
     "ASIANPAINT": "ASIANPAINT.NS", "ULTRACEMCO": "ULTRACEMCO.NS", "COALINDIA": "COALINDIA.NS",
     "BPCL": "BPCL.NS", "CIPLA": "CIPLA.NS", "GRASIM": "GRASIM.NS", "ADANIPORTS": "ADANIPORTS.NS",
-    # Momentum wale
     "SUZLON": "SUZLON.NS", "YESBANK": "YESBANK.NS", "IRFC": "IRFC.NS", "RVNL": "RVNL.NS",
     "IREDA": "IREDA.NS", "IDEA": "IDEA.NS", "VEDL": "VEDL.NS", "JIOFIN": "JIOFIN.NS",
     "ZOMATO": "ETERNAL.NS", "PAYTM": "PAYTM.NS"
 }
-
-min_change = st.slider("Min Intraday Change %", -5.0, 5.0, 0.0)
-show_only = st.checkbox("Sirf Positive wale dikhao")
 
 data_list = []
 for name, symbol in stocks.items():
@@ -54,25 +55,27 @@ c1.metric("Total Stocks", len(df_final))
 c2.metric("Gainers", len(df_final[df_final["Change %"]>0]) if not df_final.empty else 0)
 c3.metric("Losers", len(df_final[df_final["Change %"]<0]) if not df_final.empty else 0)
 
-st.subheader("🔍 Intraday Scanner (5-Min)")
+# --- TOP 10 GAINERS ---
+st.subheader("🔥 Top 10 Intraday Gainers - Yahi dekhna hai")
 if not df_final.empty:
-    filt = df_final[df_final["Change %"] >= min_change]
-    if show_only: filt = filt[filt["Change %"]>0]
-    st.dataframe(filt, use_container_width=True)
-    fig = px.bar(filt, x="Symbol", y="Change %", color="Change %", color_continuous_scale=["red","green"])
+    st.dataframe(df_final.head(10), use_container_width=True)
+    fig = px.bar(df_final.head(10), x="Symbol", y="Change %", color="Change %", color_continuous_scale=["yellow","green"])
     st.plotly_chart(fig, use_container_width=True)
+    
+    st.subheader("📋 Saare 50 Stocks")
+    st.dataframe(df_final, use_container_width=True)
 else:
-    st.error("Aaj market band hai (Saturday). Monday 9:15 ko live dikhega.")
+    st.error("Market band hai. Monday 9:15 ko live dikhega.")
 
-# Ek stock ka intraday chart
-st.subheader("📈 Intraday Chart - Koi ek stock chuno")
-sel = st.selectbox("Stock", list(stocks.keys()))
+# Chart
+st.subheader("📈 Intraday Chart")
+sel = st.selectbox("Stock chuno", list(stocks.keys()))
 try:
     d = yf.download(stocks[sel], period="1d", interval="5m", progress=False, auto_adjust=False)
     if isinstance(d.columns, pd.MultiIndex): d.columns = d.columns.get_level_values(0)
     d = d.reset_index()
-    fig2 = px.line(d, x="Datetime", y="Close", title=f"{sel} - Today 5-Min Chart")
+    fig2 = px.line(d, x="Datetime", y="Close", title=f"{sel} - Today 5-Min")
     st.plotly_chart(fig2, use_container_width=True)
 except: st.write("Chart load nahi hua")
 
-st.caption("Educational Project Only. Not investment advice.")
+st.caption("Educational Only. Not investment advice.")
