@@ -6,69 +6,59 @@ import plotly.graph_objects as go
 from streamlit_autorefresh import st_autorefresh
 import datetime
 
-st.set_page_config(page_title="NSE Scanner PRO MAX", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="NSE Scanner PRO MAX", layout="wide")
 st_autorefresh(interval=60 * 1000, key="refresh")
-
-st.markdown("""
-<style>
-.block-container { padding-top: 1rem; padding-bottom: 1rem; }
-h1 { font-size: 26px !important; }
-[data-testid="stMetric"] { background: #1a1a1a; border-radius: 12px; padding: 10px; border: 1px solid #333; }
-</style>
-""", unsafe_allow_html=True)
-
 st.title("NSE Intraday Scanner - PRO MAX")
-st.caption(f"LIVE - Last Update: {datetime.datetime.now().strftime('%H:%M:%S')}")
+st.caption("LIVE - Auto Refresh 60 sec")
 
-stocks = {
-"RELIANCE": "RELIANCE.NS",
-"HDFCBANK": "HDFCBANK.NS",
-"ICICIBANK": "ICICIBANK.NS",
-"INFY": "INFY.NS",
-"TCS": "TCS.NS",
-"BHARTIARTL": "BHARTIARTL.NS",
-"LT": "LT.NS",
-"ITC": "ITC.NS",
-"SBIN": "SBIN.NS",
-"KOTAKBANK": "KOTAKBANK.NS",
-"AXISBANK": "AXISBANK.NS",
-"BAJFINANCE": "BAJFINANCE.NS",
-"MARUTI": "MARUTI.NS",
-"M&M": "M&M.NS",
-"SUNPHARMA": "SUNPHARMA.NS",
-"TITAN": "TITAN.NS",
-"TATAMOTORS": "TATAMOTORS.NS",
-"TATASTEEL": "TATASTEEL.NS",
-"ONGC": "ONGC.NS",
-"ADANIENT": "ADANIENT.NS",
-"NTPC": "NTPC.NS",
-"POWERGRID": "POWERGRID.NS",
-"HINDALCO": "HINDALCO.NS",
-"JSWSTEEL": "JSWSTEEL.NS",
-"TATACONSUM": "TATACONSUM.NS",
-"HCLTECH": "HCLTECH.NS",
-"TECHM": "TECHM.NS",
-"WIPRO": "WIPRO.NS",
-"BEL": "BEL.NS",
-"TRENT": "TRENT.NS",
-"ASIANPAINT": "ASIANPAINT.NS",
-"ULTRACEMCO": "ULTRACEMCO.NS",
-"COALINDIA": "COALINDIA.NS",
-"BPCL": "BPCL.NS",
-"CIPLA": "CIPLA.NS",
-"GRASIM": "GRASIM.NS",
-"ADANIPORTS": "ADANIPORTS.NS",
-"SUZLON": "SUZLON.NS",
-"YESBANK": "YESBANK.NS",
-"IRFC": "IRFC.NS",
-"RVNL": "RVNL.NS",
-"IREDA": "IREDA.NS",
-"IDEA": "IDEA.NS",
-"VEDL": "VEDL.NS",
-"JIOFIN": "JIOFIN.NS",
-"ZOMATO": "ETERNAL.NS",
-"PAYTM": "PAYTM.NS"
-}
+stocks_list = []
+stocks_list.append(["RELIANCE", "RELIANCE.NS"])
+stocks_list.append(["HDFCBANK", "HDFCBANK.NS"])
+stocks_list.append(["ICICIBANK", "ICICIBANK.NS"])
+stocks_list.append(["INFY", "INFY.NS"])
+stocks_list.append(["TCS", "TCS.NS"])
+stocks_list.append(["BHARTIARTL", "BHARTIARTL.NS"])
+stocks_list.append(["LT", "LT.NS"])
+stocks_list.append(["ITC", "ITC.NS"])
+stocks_list.append(["SBIN", "SBIN.NS"])
+stocks_list.append(["KOTAKBANK", "KOTAKBANK.NS"])
+stocks_list.append(["AXISBANK", "AXISBANK.NS"])
+stocks_list.append(["BAJFINANCE", "BAJFINANCE.NS"])
+stocks_list.append(["MARUTI", "MARUTI.NS"])
+stocks_list.append(["M&M", "M&M.NS"])
+stocks_list.append(["SUNPHARMA", "SUNPHARMA.NS"])
+stocks_list.append(["TITAN", "TITAN.NS"])
+stocks_list.append(["TATAMOTORS", "TATAMOTORS.NS"])
+stocks_list.append(["TATASTEEL", "TATASTEEL.NS"])
+stocks_list.append(["ONGC", "ONGC.NS"])
+stocks_list.append(["ADANIENT", "ADANIENT.NS"])
+stocks_list.append(["NTPC", "NTPC.NS"])
+stocks_list.append(["POWERGRID", "POWERGRID.NS"])
+stocks_list.append(["HINDALCO", "HINDALCO.NS"])
+stocks_list.append(["JSWSTEEL", "JSWSTEEL.NS"])
+stocks_list.append(["TATACONSUM", "TATACONSUM.NS"])
+stocks_list.append(["HCLTECH", "HCLTECH.NS"])
+stocks_list.append(["TECHM", "TECHM.NS"])
+stocks_list.append(["WIPRO", "WIPRO.NS"])
+stocks_list.append(["BEL", "BEL.NS"])
+stocks_list.append(["TRENT", "TRENT.NS"])
+stocks_list.append(["ASIANPAINT", "ASIANPAINT.NS"])
+stocks_list.append(["ULTRACEMCO", "ULTRACEMCO.NS"])
+stocks_list.append(["COALINDIA", "COALINDIA.NS"])
+stocks_list.append(["BPCL", "BPCL.NS"])
+stocks_list.append(["CIPLA", "CIPLA.NS"])
+stocks_list.append(["GRASIM", "GRASIM.NS"])
+stocks_list.append(["ADANIPORTS", "ADANIPORTS.NS"])
+stocks_list.append(["SUZLON", "SUZLON.NS"])
+stocks_list.append(["YESBANK", "YESBANK.NS"])
+stocks_list.append(["IRFC", "IRFC.NS"])
+stocks_list.append(["RVNL", "RVNL.NS"])
+stocks_list.append(["IREDA", "IREDA.NS"])
+stocks_list.append(["IDEA", "IDEA.NS"])
+stocks_list.append(["VEDL", "VEDL.NS"])
+stocks_list.append(["JIOFIN", "JIOFIN.NS"])
+stocks_list.append(["ZOMATO", "ETERNAL.NS"])
+stocks_list.append(["PAYTM", "PAYTM.NS"])
 
 def calc_rsi(series, period=14):
     delta = series.diff()
@@ -78,7 +68,9 @@ def calc_rsi(series, period=14):
     return 100 - (100 / (1 + rs))
 
 data_list = []
-for name, symbol in stocks.items():
+for item in stocks_list:
+    name = item[0]
+    symbol = item[1]
     try:
         df = yf.download(symbol, period="5d", interval="5m", progress=False, auto_adjust=False)
         if df.empty or len(df) < 10:
@@ -139,18 +131,153 @@ for name, symbol in stocks.items():
         rsi = float(rsi_s.iloc[-1])
         if pd.isna(rsi):
             rsi = 50
-        data_list.append({
-            "Symbol": name,
-            "Price": round(curr, 2),
-            "Change %": round(change, 2),
-            "Gap %": round(gap, 2),
-            "ORB": orb_status,
-            "PDH": pdh_status,
-            "Vol Spike": vol_txt,
-            "VolRatio": round(vol_ratio, 2),
-            "1st Candle": first_txt,
-            "RSI": round(rsi, 1),
-            "Volume": vol,
-            "PrevHigh": round(prev_high, 2),
-            "PrevLow": round(prev_low, 2),
-           
+        row = []
+        row.append(name)
+        row.append(round(curr, 2))
+        row.append(round(change, 2))
+        row.append(round(gap, 2))
+        row.append(orb_status)
+        row.append(pdh_status)
+        row.append(vol_txt)
+        row.append(round(vol_ratio, 2))
+        row.append(first_txt)
+        row.append(round(rsi, 1))
+        row.append(vol)
+        row.append(round(prev_high, 2))
+        row.append(round(prev_low, 2))
+        row.append(round(orb_high, 2))
+        row.append(round(orb_low, 2))
+        data_list.append(row)
+    except:
+        continue
+
+cols = ["Symbol", "Price", "Change %", "Gap %", "ORB", "PDH", "Vol Spike", "VolRatio", "1st Candle", "RSI", "Volume", "PrevHigh", "PrevLow", "ORB_H", "ORB_L"]
+df_final = pd.DataFrame(data_list, columns=cols)
+if not df_final.empty:
+    signals = []
+    reasons = []
+    for _, row in df_final.iterrows():
+        ch = row["Change %"]
+        gap = row["Gap %"]
+        orb = row["ORB"]
+        pdh = row["PDH"]
+        vr = row["VolRatio"]
+        rsi = row["RSI"]
+        first = row["1st Candle"]
+        if "PDH BREAK" in pdh and "ORB UP" in orb and vr >= 1.5 and 50 < rsi < 70:
+            signals.append("STRONG BUY")
+            reasons.append("JACKPOT PDH+ORB+Vol")
+        elif "ORB UP" in orb and vr >= 1.5 and rsi > 50:
+            signals.append("BUY")
+            reasons.append("ORB UP + Vol + RSI")
+        elif "PDH BREAK" in pdh and vr >= 1.2:
+            signals.append("BUY")
+            reasons.append("Kal High Tuta + Vol")
+        elif "PDL BREAK" in pdh and "ORB DOWN" in orb:
+            signals.append("STRONG SELL")
+            reasons.append("PDL+ORB DOWN")
+        elif "ORB DOWN" in orb and vr >= 1.2:
+            signals.append("SELL")
+            reasons.append("ORB Low Tuta + Vol")
+        elif gap >= 1.5 and ch >= 1.0 and vr >= 1.5:
+            signals.append("BUY")
+            reasons.append("Gap Up + Vol Spike")
+        elif gap <= -1.5 and ch < -0.5:
+            signals.append("SELL")
+            reasons.append("Gap Down Weak")
+        elif rsi >= 72:
+            signals.append("WAIT OVERBOUGHT")
+            reasons.append("RSI high hai")
+        elif rsi <= 28:
+            signals.append("WAIT OVERSOLD")
+            reasons.append("RSI low hai")
+        elif ch >= 0.8 and vr >= 1.2:
+            signals.append("WATCH")
+            reasons.append("Vol aa raha hai")
+        elif ch >= 0.5:
+            signals.append("WATCH")
+            reasons.append("Halka up")
+        elif ch >= -0.5:
+            signals.append("NEUTRAL")
+            reasons.append("ORB ke andar wait karo")
+        else:
+            signals.append("AVOID")
+            reasons.append("Weak hai")
+    df_final["Signal"] = signals
+    df_final["Reason"] = reasons
+    df_final = df_final.sort_values("Change %", ascending=False)
+
+if not df_final.empty:
+    buy = len(df_final[df_final["Signal"].str.contains("BUY")])
+    sell = len(df_final[df_final["Signal"].str.contains("SELL")])
+    watch = len(df_final[df_final["Signal"].str.contains("WATCH")])
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("BUY", buy)
+    c2.metric("SELL", sell)
+    c3.metric("WATCH", watch)
+    c4.metric("Total", len(df_final))
+    t1, t2 = st.columns(2)
+    with t1:
+        tg = df_final.iloc[0]
+        st.success("TOP GAINER: " + str(tg["Symbol"]) + " - " + str(tg["Change %"]) + "%")
+    with t2:
+        tl = df_final.iloc[-1]
+        st.error("TOP LOSER: " + str(tl["Symbol"]) + " - " + str(tl["Change %"]) + "%")
+
+st.markdown("### All Stocks - PRO MAX Signal")
+if not df_final.empty:
+    cols_show = ["Symbol", "Price", "Change %", "Gap %", "ORB", "PDH", "Vol Spike", "RSI", "1st Candle", "Signal", "Reason"]
+    show = df_final[cols_show]
+    st.dataframe(show, use_container_width=True, hide_index=True, height=550)
+else:
+    st.warning("Market band hai. Monday 9:15 ko live dikhega.")
+
+st.divider()
+st.markdown("### Stock Chuno - Full Analysis")
+all_names = []
+for x in stocks_list:
+    all_names.append(x[0])
+default_stock = df_final.iloc[0]["Symbol"] if not df_final.empty else "RELIANCE"
+sel_idx = all_names.index(default_stock)
+sel = st.selectbox("Stock", all_names, index=sel_idx, label_visibility="collapsed")
+sel_symbol = ""
+for x in stocks_list:
+    if x[0] == sel:
+        sel_symbol = x[1]
+if sel:
+    try:
+        d = yf.download(sel_symbol, period="5d", interval="5m", progress=False, auto_adjust=False)
+        if isinstance(d.columns, pd.MultiIndex):
+            d.columns = d.columns.get_level_values(0)
+        d = d.reset_index()
+        d["Date"] = pd.to_datetime(d["Datetime"]).dt.date
+        today = d["Date"].iloc[-1]
+        mask_today2 = d["Date"] == today
+        today_df = d[mask_today2].copy()
+        mask_prev2 = d["Date"] < today
+        prev_df = d[mask_prev2]
+        prev_last2 = prev_df["Date"].iloc[-1]
+        mask_prevday2 = prev_df["Date"] == prev_last2
+        prev_day2 = prev_df[mask_prevday2]
+        prev_high = float(prev_day2["High"].max())
+        prev_low = float(prev_day2["Low"].min())
+        prev_close = float(prev_df["Close"].iloc[-1])
+        prev_vol = int(prev_day2["Volume"].sum())
+        curr_vol = int(today_df["Volume"].sum())
+        vol_ratio = curr_vol / (prev_vol + 1)
+        today_df["VWAP"] = (today_df["Close"] * today_df["Volume"]).cumsum() / today_df["Volume"].cumsum()
+        today_df["RSI"] = calc_rsi(today_df["Close"])
+        today_df["EMA20"] = today_df["Close"].ewm(span=20).mean()
+        curr = float(today_df["Close"].iloc[-1])
+        vwap = float(today_df["VWAP"].iloc[-1])
+        rsi = float(today_df["RSI"].iloc[-1])
+        if pd.isna(rsi):
+            rsi = 50
+        open_p = float(today_df["Open"].iloc[0])
+        ch = ((curr - open_p) / open_p) * 100
+        gap = ((open_p - prev_close) / prev_close) * 100
+        orb_h = float(today_df.head(3)["High"].max())
+        orb_l = float(today_df.head(3)["Low"].min())
+        first = today_df.iloc[0]
+        if float(first["Close"]) > float(first["Open"]):
+            first_txt = "Green"
