@@ -88,4 +88,69 @@ for name, symbol in stocks.items():
         df = df.reset_index()
         df["Date"] = pd.to_datetime(df["Datetime"]).dt.date
         today = df["Date"].iloc[-1]
-        today_df = df[df["Date"]
+        mask_today = df["Date"] == today
+        today_df = df[mask_today].copy()
+        mask_prev = df["Date"] < today
+        prev_df = df[mask_prev]
+        if today_df.empty or prev_df.empty:
+            continue
+        prev_last = prev_df["Date"].iloc[-1]
+        mask_prevday = prev_df["Date"] == prev_last
+        prev_day = prev_df[mask_prevday]
+        prev_close = float(prev_df["Close"].iloc[-1])
+        prev_high = float(prev_day["High"].max())
+        prev_low = float(prev_day["Low"].min())
+        prev_vol = int(prev_day["Volume"].sum())
+        open_p = float(today_df["Open"].iloc[0])
+        curr = float(today_df["Close"].iloc[-1])
+        vol = int(today_df["Volume"].sum())
+        change = ((curr - open_p) / open_p) * 100
+        gap = ((open_p - prev_close) / prev_close) * 100
+        orb_df = today_df.head(3)
+        orb_high = float(orb_df["High"].max())
+        orb_low = float(orb_df["Low"].min())
+        orb_status = "Inside"
+        if curr > orb_high:
+            orb_status = "ORB UP"
+        elif curr < orb_low:
+            orb_status = "ORB DOWN"
+        pdh_status = ""
+        if curr > prev_high:
+            pdh_status = "PDH BREAK"
+        elif curr < prev_low:
+            pdh_status = "PDL BREAK"
+        vol_ratio = vol / (prev_vol + 1)
+        if vol_ratio >= 2.5:
+            vol_txt = str(round(vol_ratio, 1)) + "x HOT"
+        elif vol_ratio >= 1.5:
+            vol_txt = str(round(vol_ratio, 1)) + "x GOOD"
+        elif vol_ratio >= 1.0:
+            vol_txt = str(round(vol_ratio, 1)) + "x"
+        else:
+            vol_txt = str(round(vol_ratio, 1)) + "x LOW"
+        first = today_df.iloc[0]
+        if float(first["Close"]) > float(first["Open"]):
+            first_txt = "Green"
+        elif float(first["Close"]) < float(first["Open"]):
+            first_txt = "Red"
+        else:
+            first_txt = "Doji"
+        rsi_s = calc_rsi(today_df["Close"])
+        rsi = float(rsi_s.iloc[-1])
+        if pd.isna(rsi):
+            rsi = 50
+        data_list.append({
+            "Symbol": name,
+            "Price": round(curr, 2),
+            "Change %": round(change, 2),
+            "Gap %": round(gap, 2),
+            "ORB": orb_status,
+            "PDH": pdh_status,
+            "Vol Spike": vol_txt,
+            "VolRatio": round(vol_ratio, 2),
+            "1st Candle": first_txt,
+            "RSI": round(rsi, 1),
+            "Volume": vol,
+            "PrevHigh": round(prev_high, 2),
+            "PrevLow": round(prev_low, 2),
+           
