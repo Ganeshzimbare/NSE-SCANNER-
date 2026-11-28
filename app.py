@@ -434,13 +434,14 @@ if sel_row is not None:
     qty_buy = int(risk_money / (risk_buy + 0.000001))
     if risk_buy <= 0:
         qty_buy = 0
-    t1_buy = round(cur + atr * 1.5, 2)
-        t1_buy = round(orb_h + risk_buy * 1.0, 2)
-t2_buy = round(orb_h + risk_buy * 2.0, 2)
-t3_buy = round(orb_h + risk_buy * 3.0, 2)
-rr1 = 1.0
-rr2 = 2.0
-rr3 = 3.0
+
+    
+    t1_buy = round(orb_h + risk_buy * 1.0, 2)
+    t2_buy = round(orb_h + risk_buy * 2.0, 2)
+    t3_buy = round(orb_h + risk_buy * 3.0, 2)
+    rr1 = 1.0
+    rr2 = 2.0
+    rr3 = 3.0
     sl_sell = round(max(orb_h, r1) + atr * 0.2, 2)
     risk_sell = sl_sell - cur
     if risk_sell <= 0:
@@ -449,15 +450,13 @@ rr3 = 3.0
     qty_sell = int(risk_money / (risk_sell + 0.000001))
     if risk_sell <= 0:
         qty_sell = 0
-    t1_sell = round(cur - atr * 1.5, 2)
-    if p_low < cur and p_low > t1_sell - atr:
-        t1_sell = round(p_low, 2)
-    t1_sell = round(orb_l - risk_sell * 1.0, 2)
-t2_sell = round(orb_l - risk_sell * 2.0, 2)
-t3_sell = round(orb_l - risk_sell * 3.0, 2)
-rr1s = 1.0
-rr2s = 2.0
-rr3s = 3.0
+    
+t1_sell = round(orb_l - risk_sell * 1.0, 2)
+        t2_sell = round(orb_l - risk_sell * 2.0, 2)
+        t3_sell = round(orb_l - risk_sell * 3.0, 2)
+        rr1s = 1.0
+        rr2s = 2.0
+        rr3s = 3.0
         st.success("Long Setup")
         st.write("Entry: " + str(orb_h))
         st.write("Stop Loss: " + str(sl_buy))
