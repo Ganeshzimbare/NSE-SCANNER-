@@ -582,7 +582,7 @@ st.subheader("🏆 Intraday Scanner - Top 30")
 
 f1, f2, f3 = st.columns(3)
 with f1:
-    search = st.text_input("Search Stock", key="search_box")
+    search = st.text_input("Search Stock", key="search_box2")
 with f2:
     sector_filter = st.selectbox("Filter by Sector", ["All"] + sorted(df_final["Sector"].unique().tolist()))
 with f3:
