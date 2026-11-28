@@ -158,7 +158,7 @@ c1, c2, c3, c4 = st.columns(4)
 c1.metric("NIFTY 50", round(n_curr, 2))
 c2.metric("Nifty Change", round(nifty_ch, 2))
 c3.metric("Nifty Trend", nifty_trend)
-c4.metric("Nifty VWAP", round(n_vwap_vpal, 2))
+c4.metric("Nifty VWAP", round(n_vwap_val, 2))
 with st.spinner("Loading Market Data..."):
     all_data = load_all()
     data_list = []
