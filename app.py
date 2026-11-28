@@ -451,7 +451,7 @@ if sel_row is not None:
     if risk_sell <= 0:
         qty_sell = 0
     
-t1_sell = round(orb_l - risk_sell * 1.0, 2)
+        t1_sell = round(orb_l - risk_sell * 1.0, 2)
         t2_sell = round(orb_l - risk_sell * 2.0, 2)
         t3_sell = round(orb_l - risk_sell * 3.0, 2)
         rr1s = 1.0
