@@ -21,25 +21,17 @@ section[data-testid="stSidebar"] { background-color: #131722; }
 
 st.markdown("""
 <div style="background: linear-gradient(90deg, #ff512f, #dd2476); padding: 22px; border-radius: 15px;">
-<div style="font-size:30px; font-weight:900; color:white;">🔥 NSE SCANNER <span style="color:#ffe600;">PRO MAX</span></div>
-<div style="color:white; font-size:14px; margin-top:4px; font-weight:600;">Aaj Ka Paisa Kahan Hai? • ORB Breakout • VWAP • Smart SL & Target</div>
-<div style="color:#ffdce5; font-size:12px;">Har 60 Second Me Auto Update • Intraday Traders Ke Liye</div>
+<div style="font-size:30px; font-weight:900; color:white;">🔥 NSE SCANNER PRO MAX</div>
+<div style="color:white; font-size:14px; margin-top:4px; font-weight:600;">Aaj Ka Paisa Kahan Hai? ORB Breakout VWAP Smart SL Target</div>
 </div>
 """, unsafe_allow_html=True)
 st.write("")
 
-st.sidebar.markdown("### ⚙️ Apna Paisa Set Karo")
+st.sidebar.markdown("### Apna Paisa Set Karo")
 capital = st.sidebar.number_input("Total Capital Rs", value=50000, step=5000)
 risk_pct = st.sidebar.slider("Ek Trade me Risk %", 0.5, 2.0, 1.0)
 risk_money = capital * risk_pct / 100
 st.sidebar.success("Max Loss / Trade: " + str(round(risk_money, 0)) + " Rs")
-st.sidebar.markdown("---")
-st.sidebar.markdown("### 🧠 Hamari Strategy")
-st.sidebar.markdown("🔥 ORB 15 Min Breakout")
-st.sidebar.markdown("📍 VWAP Filter")
-st.sidebar.markdown("💥 PDH / PDL Breakout")
-st.sidebar.markdown("🛡️ SL = Swing + ATR")
-st.sidebar.markdown("🎯 Target = ATR + Fib 1.618")
 
 stocks_list = []
 stocks_list.append(["RELIANCE", "RELIANCE.NS"])
@@ -94,5 +86,49 @@ def calc_rsi(series, period=14):
     delta = series.diff()
     gain = delta.where(delta > 0, 0).rolling(period).mean()
     loss = -delta.where(delta < 0, 0).rolling(period).mean()
-    rs = gain / (loss + 1e-9)
-    return 100 - (100 / (1 + rs
+    rs = gain / (loss + 0.000000001)
+    rsi_val = 100 - 100 / (1 + rs)
+    return rsi_val
+
+def calc_atr(df, period=14):
+    h = df["High"]
+    l = df["Low"]
+    c = df["Close"]
+    prev_c = c.shift(1)
+    tr1 = h - l
+    tr2 = abs(h - prev_c)
+    tr3 = abs(l - prev_c)
+    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+    return tr.rolling(period).mean()
+
+def get_pattern(df):
+    if len(df) < 3:
+        return "No Pattern"
+    c0 = df.iloc[-1]
+    c1 = df.iloc[-2]
+    o0 = float(c0["Open"])
+    cl0 = float(c0["Close"])
+    hi0 = float(c0["High"])
+    lo0 = float(c0["Low"])
+    o1 = float(c1["Open"])
+    cl1 = float(c1["Close"])
+    body0 = abs(cl0 - o0)
+    body1 = abs(cl1 - o1)
+    rng0 = hi0 - lo0
+    if rng0 == 0:
+        return "No Pattern"
+    upper_wick = hi0 - max(o0, cl0)
+    lower_wick = min(o0, cl0) - lo0
+    if cl0 > o1 and o0 < cl1 and cl0 > o1 and body0 > body1:
+        return "Bullish Engulfing - Tez Wala"
+    if cl0 < o1 and o0 > cl1 and cl0 < o1 and body0 > body1:
+        return "Bearish Engulfing - Girne Wala"
+    if lower_wick > body0 * 2 and upper_wick < body0 * 0.5 and cl0 > o0:
+        return "Hammer - Neeche Se Uthane Wala"
+    if upper_wick > body0 * 2 and lower_wick < body0 * 0.5 and cl0 < o0:
+        return "Shooting Star - Upar Se Girane Wala"
+    if body0 < rng0 * 0.15:
+        return "Doji - Market Confuse Hai"
+    if cl0 > o0 and cl1 > float(c1["Open"]) and cl0 > cl1:
+        return "Momentum UP - Lagatar Green"
+    if cl0 < o0 and cl1 < float(c1
