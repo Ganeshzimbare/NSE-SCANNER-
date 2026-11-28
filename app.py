@@ -457,7 +457,6 @@ if sel_row is not None:
         rr1s = 1.0
         rr2s = 2.0
         rr3s = 3.0 
-    with col_a:  
         st.success("Long Setup")
         st.write("Entry: " + str(orb_h))
         st.write("Stop Loss: " + str(sl_buy))
@@ -465,7 +464,6 @@ if sel_row is not None:
         st.write("Target 1: " + str(t1_buy) + " RR " + str(rr1))
         st.write("Target 2: " + str(t2_buy) + " RR " + str(rr2))
         st.write("Target 3: " + str(t3_buy) + " RR " + str(rr3))
-    with col_b:
         st.error("Short Setup")
         st.write("Entry: " + str(orb_l))
         st.write("Stop Loss: " + str(sl_sell))
