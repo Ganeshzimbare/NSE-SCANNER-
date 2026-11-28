@@ -11,64 +11,297 @@ st.set_page_config(
     page_icon="📈"
 )
 
-# Auto Refresh Toggle - Working
-auto = st.sidebar.checkbox("Auto Refresh (60s)", value=True)
+auto = st.sidebar.checkbox("Auto Refresh", value=True)
 if auto:
     st_autorefresh(interval=60*1000, key="refresh")
 
-st.markdown(
-    """
-    <style>
-    .main { background-color: #0F172A; }
-    h1, h2, h3 { color: white !important; }
-    div[data-testid="stMetric"] {
-        background-color: #1E293B;
-        border: 1px solid #334155;
-        padding: 14px;
-        border-radius: 10px;
-    }
-    div[data-testid="stMetricLabel"] {
-        color: #94A3B8 !important;
-    }
-    div[data-testid="stMetricValue"] {
-        color: white !important;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True
-)
-
-st.markdown("## 📈 NSE Intraday Scanner")
-st.markdown(
-    "ORB Breakout | VWAP | Pivot Levels | RSI | MACD | Volume"
-)
-st.markdown("Top 30 Liquid Stocks | Auto Refresh 60s")
+st.markdown("## NSE Intraday Scanner")
+st.markdown("ORB | VWAP | Pivot | RSI | MACD | Volume")
+st.markdown("Top 30 Stocks | Auto Refresh 60s")
 st.write("")
 
 if "watchlist" not in st.session_state:
     st.session_state.watchlist = []
 
-# Sidebar - Working Risk Calculator
 st.sidebar.markdown("### Risk Management")
 capital = st.sidebar.number_input(
-    "Capital (Rs)",
+    "Capital Rs",
     value=50000,
     step=5000
 )
 risk_pct = st.sidebar.slider(
-    "Risk Per Trade (%)",
+    "Risk Per Trade",
     0.5,
     2.0,
     1.0
 )
 risk_money = capital * risk_pct / 100
-st.sidebar.info(
-    "Max Loss / Trade: Rs " + str(round(risk_money))
-)
+st.sidebar.info("Max Loss: Rs " + str(round(risk_money)))
 if st.sidebar.button("Refresh Data"):
     st.cache_data.clear()
     st.rerun()
 
-st.sidebar.markdown("---")
 st.sidebar.markdown("### Strategy")
-st.sidebar.markdown("- 15 Min Opening Range
+st.sidebar.write("15 Min Opening Range")
+st.sidebar.write("VWAP Trend Filter")
+st.sidebar.write("PDH PDL Breakout")
+st.sidebar.write("Pivot Points")
+st.sidebar.write("ATR Based SL Target")
+
+stocks_list = []
+stocks_list.append(["RELIANCE", "RELIANCE.NS"])
+stocks_list.append(["HDFCBANK", "HDFCBANK.NS"])
+stocks_list.append(["ICICIBANK", "ICICIBANK.NS"])
+stocks_list.append(["INFY", "INFY.NS"])
+stocks_list.append(["TCS", "TCS.NS"])
+stocks_list.append(["BHARTIARTL", "BHARTIARTL.NS"])
+stocks_list.append(["LT", "LT.NS"])
+stocks_list.append(["ITC", "ITC.NS"])
+stocks_list.append(["SBIN", "SBIN.NS"])
+stocks_list.append(["KOTAKBANK", "KOTAKBANK.NS"])
+stocks_list.append(["AXISBANK", "AXISBANK.NS"])
+stocks_list.append(["BAJFINANCE", "BAJFINANCE.NS"])
+stocks_list.append(["MARUTI", "MARUTI.NS"])
+stocks_list.append(["M&M", "M&M.NS"])
+stocks_list.append(["SUNPHARMA", "SUNPHARMA.NS"])
+stocks_list.append(["TITAN", "TITAN.NS"])
+stocks_list.append(["TATAMOTORS", "TATAMOTORS.NS"])
+stocks_list.append(["TATASTEEL", "TATASTEEL.NS"])
+stocks_list.append(["ONGC", "ONGC.NS"])
+stocks_list.append(["NTPC", "NTPC.NS"])
+stocks_list.append(["POWERGRID", "POWERGRID.NS"])
+stocks_list.append(["HINDALCO", "HINDALCO.NS"])
+stocks_list.append(["JSWSTEEL", "JSWSTEEL.NS"])
+stocks_list.append(["HCLTECH", "HCLTECH.NS"])
+stocks_list.append(["TECHM", "TECHM.NS"])
+stocks_list.append(["BEL", "BEL.NS"])
+stocks_list.append(["TRENT", "TRENT.NS"])
+stocks_list.append(["ULTRACEMCO", "ULTRACEMCO.NS"])
+stocks_list.append(["COALINDIA", "COALINDIA.NS"])
+stocks_list.append(["CIPLA", "CIPLA.NS"])
+
+def calc_rsi(series, period=14):
+    delta = series.diff()
+    up = delta.where(delta > 0, 0)
+    up = up.rolling(period).mean()
+    down = delta.where(delta < 0, 0)
+    down = -down.rolling(period).mean()
+    rs = up / (down + 0.000001)
+    out = 100 - 100 / (1 + rs)
+    return out
+
+def calc_atr(df, period=14):
+    h = df["High"]
+    l = df["Low"]
+    c = df["Close"]
+    pc = c.shift(1)
+    t1 = h - l
+    t2 = abs(h - pc)
+    t3 = abs(l - pc)
+    tr = pd.concat([t1, t2, t3], axis=1)
+    tr = tr.max(axis=1)
+    return tr.rolling(period).mean()
+
+def calc_macd(series):
+    e12 = series.ewm(span=12).mean()
+    e26 = series.ewm(span=26).mean()
+    macd = e12 - e26
+    sig = macd.ewm(span=9).mean()
+    return macd, sig
+
+def calc_pivots(high, low, close):
+    piv = (high + low + close) / 3
+    r1 = 2 * piv - low
+    s1 = 2 * piv - high
+    r2 = piv + (high - low)
+    s2 = piv - (high - low)
+    return piv, r1, s1, r2, s2
+
+@st.cache_data(ttl=60)
+def load_all():
+    tickers = []
+    for x in stocks_list:
+        tickers.append(x[1])
+    tick_str = " ".join(tickers)
+    data = yf.download(
+        tick_str,
+        period="2d",
+        interval="5m",
+        group_by="ticker",
+        progress=False,
+        auto_adjust=False,
+        threads=True
+    )
+    return data
+
+@st.cache_data(ttl=60)
+def load_nifty():
+    data = yf.download(
+        "^NSEI",
+        period="2d",
+        interval="5m",
+        progress=False,
+        auto_adjust=False
+    )
+    return data
+
+nifty_df = load_nifty()
+nifty_trend = "Neutral"
+nifty_ch = 0
+n_curr = 0
+n_vwap_val = 0
+if not nifty_df.empty:
+    if isinstance(nifty_df.columns, pd.MultiIndex):
+        nifty_df.columns = nifty_df.columns.get_level_values(0)
+    nifty_df = nifty_df.reset_index()
+    nifty_df["Date"] = pd.to_datetime(
+        nifty_df["Datetime"]
+    ).dt.date
+    n_today = nifty_df["Date"].iloc[-1]
+    n_today_df = nifty_df[nifty_df["Date"] == n_today]
+    n_open = float(n_today_df["Open"].iloc[0])
+    n_curr = float(n_today_df["Close"].iloc[-1])
+    nv = n_today_df["Close"] * n_today_df["Volume"]
+    n_vwap_val = float(nv.cumsum().iloc[-1])
+    n_vwap_val = n_vwap_val / float(
+        n_today_df["Volume"].cumsum().iloc[-1]
+    )
+    nifty_ch = (n_curr - n_open) / n_open * 100
+    if n_curr > n_vwap_val and nifty_ch > 0.2:
+        nifty_trend = "Bullish"
+    elif n_curr < n_vwap_val and nifty_ch < -0.2:
+        nifty_trend = "Bearish"
+    else:
+        nifty_trend = "Sideways"
+
+st.markdown("### Market Overview")
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("NIFTY 50", round(n_curr, 2))
+c2.metric("Nifty Change", round(nifty_ch, 2))
+c3.metric("Nifty Trend", nifty_trend)
+c4.metric("Nifty VWAP", round(n_vwap_val, 2))
+
+with st.spinner("Loading Market Data..."):
+    all_data = load_all()
+    data_list = []
+    for item in stocks_list:
+        name = item[0]
+        sym = item[1]
+        try:
+            if sym not in all_data.columns.get_level_values(0):
+                continue
+            df = all_data[sym].copy()
+            df = df.dropna()
+            if len(df) < 20:
+                continue
+            df = df.reset_index()
+            df["Date"] = pd.to_datetime(
+                df["Datetime"]
+            ).dt.date
+            today = df["Date"].iloc[-1]
+            tdf = df[df["Date"] == today].copy()
+            pdf = df[df["Date"] < today]
+            if tdf.empty or pdf.empty:
+                continue
+            p_last = pdf["Date"].iloc[-1]
+            pday = pdf[pdf["Date"] == p_last]
+            p_high = float(pday["High"].max())
+            p_low = float(pday["Low"].min())
+            p_close = float(pdf["Close"].iloc[-1])
+            p_vol = int(pday["Volume"].sum())
+            o = float(tdf["Open"].iloc[0])
+            cur = float(tdf["Close"].iloc[-1])
+            vol = int(tdf["Volume"].sum())
+            chg = (cur - o) / o * 100
+            gap = (o - p_close) / p_close * 100
+            orb = tdf.head(3)
+            orb_h = float(orb["High"].max())
+            orb_l = float(orb["Low"].min())
+            tdf["VWAP"] = tdf["Close"] * tdf["Volume"]
+            tdf["VWAP"] = tdf["VWAP"].cumsum()
+            tdf["VWAP"] = tdf["VWAP"] / tdf["Volume"].cumsum()
+            vwap = float(tdf["VWAP"].iloc[-1])
+            tdf["RSI"] = calc_rsi(tdf["Close"])
+            rsi = float(tdf["RSI"].iloc[-1])
+            if pd.isna(rsi):
+                rsi = 50
+            tdf["EMA9"] = tdf["Close"].ewm(span=9).mean()
+            tdf["EMA21"] = tdf["Close"].ewm(span=21).mean()
+            ema9 = float(tdf["EMA9"].iloc[-1])
+            ema21 = float(tdf["EMA21"].iloc[-1])
+            tdf["ATR"] = calc_atr(tdf)
+            atr = float(tdf["ATR"].iloc[-1])
+            if pd.isna(atr):
+                atr = cur * 0.005
+            macd_s, sig_s = calc_macd(tdf["Close"])
+            macd_v = float(macd_s.iloc[-1])
+            piv, r1, s1, r2, s2 = calc_pivots(
+                p_high, p_low, p_close
+            )
+            v_ratio = vol / (p_vol + 1)
+            orb_st = "Inside ORB"
+            if cur > orb_h:
+                orb_st = "ORB Breakout Up"
+            elif cur < orb_l:
+                orb_st = "ORB Breakdown"
+            pdh_st = ""
+            if cur > p_high:
+                pdh_st = "Above PDH"
+            elif cur < p_low:
+                pdh_st = "Below PDL"
+            vwap_pos = "Above VWAP"
+            if cur < vwap:
+                vwap_pos = "Below VWAP"
+            row = []
+            row.append(name)
+            row.append(round(cur, 2))
+            row.append(round(chg, 2))
+            row.append(round(gap, 2))
+            row.append(round(vwap, 2))
+            row.append(vwap_pos)
+            row.append(round(rsi, 1))
+            row.append(round(macd_v, 2))
+            row.append(round(atr, 2))
+            row.append(orb_st)
+            row.append(pdh_st)
+            row.append(str(round(v_ratio, 1)) + "x")
+            row.append(round(v_ratio, 2))
+            row.append(round(ema9, 2))
+            row.append(round(ema21, 2))
+            row.append(round(p_high, 2))
+            row.append(round(p_low, 2))
+            row.append(round(orb_h, 2))
+            row.append(round(orb_l, 2))
+            row.append(round(piv, 2))
+            row.append(round(r1, 2))
+            row.append(round(s1, 2))
+            row.append(round(r2, 2))
+            row.append(round(s2, 2))
+            data_list.append(row)
+        except:
+            continue
+
+cols = ["Symbol", "Price", "Change %", "Gap %"]
+cols = cols + ["VWAP", "VWAP Pos", "RSI", "MACD"]
+cols = cols + ["ATR", "ORB", "PDH/PDL", "Vol"]
+cols = cols + ["VolRatio", "EMA9", "EMA21"]
+cols = cols + ["PDH", "PDL", "ORB_H", "ORB_L"]
+cols = cols + ["Pivot", "R1", "S1", "R2", "S2"]
+df_final = pd.DataFrame(data_list, columns=cols)
+
+if not df_final.empty:
+    signals = []
+    reasons = []
+    for _, r in df_final.iterrows():
+        ch2 = r["Change %"]
+        orb2 = r["ORB"]
+        pdh2 = r["PDH/PDL"]
+        vr2 = r["VolRatio"]
+        rsi2 = r["RSI"]
+        vwap2 = r["VWAP Pos"]
+        if "Above PDH" in pdh2:
+            if "Breakout Up" in orb2 and vr2 >= 1.5:
+                signals.append("Strong Buy")
+                reasons.append("PDH + ORB + Volume")
+            else:
+               
