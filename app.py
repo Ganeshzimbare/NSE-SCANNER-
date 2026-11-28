@@ -435,7 +435,6 @@ if sel_row is not None:
     if risk_buy <= 0:
         qty_buy = 0
     t1_buy = round(cur + atr * 1.5, 2)
-    if p_high > cur and p_high < t1_buy + atr:
         t1_buy = round(orb_h + risk_buy * 1.0, 2)
 t2_buy = round(orb_h + risk_buy * 2.0, 2)
 t3_buy = round(orb_h + risk_buy * 3.0, 2)
