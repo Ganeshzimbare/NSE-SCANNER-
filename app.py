@@ -464,7 +464,7 @@ if sel_row is not None:
         st.write("Target 1: " + str(t1_buy) + " RR " + str(rr1))
         st.write("Target 2: " + str(t2_buy) + " RR " + str(rr2))
         st.write("Target 3: " + str(t3_buy) + " RR " + str(rr3))
-    with col_b:
+        with col_b:
         st.error("Short Setup")
         st.write("Entry: " + str(orb_l))
         st.write("Stop Loss: " + str(sl_sell))
