@@ -119,21 +119,4 @@ n_vwap_val = 0
 if not nifty_df.empty:
     if isinstance(nifty_df.columns, pd.MultiIndex):
         nifty_df.columns = nifty_df.columns.get_level_values(0)
-    nifty_df = nifty_df.reset_index()
-    nifty_df["Date"] = pd.to_datetime(nifty_df["Datetime"]).dt.date
-    n_today = nifty_df["Date"].iloc[-1]
-    n_today_df = nifty_df[nifty_df["Date"] == n_today]
-    n_open = float(n_today_df["Open"].iloc[0])
-    n_curr = float(n_today_df["Close"].iloc[-1])
-    nv = n_today_df["Close"] * n_today_df["Volume"]
-    nv_sum = float(nv.cumsum().iloc[-1])
-    vol_sum = float(n_today_df["Volume"].cumsum().iloc[-1])
-    n_vwap_val = n_curr
-    if vol_sum != 0:
-        n_vwap_val = nv_sum / vol_sum
-    nifty_ch = (n_curr - n_open) / (n_open + 0.000001) * 100
-    if n_curr > n_vwap_val and nifty_ch > 0.2:
-        nifty_trend = "Bullish"
-    if n_curr < n_vwap_val and nifty_ch < -0.2:
-        nifty_trend = "Bearish"
-    if n_curr >= n_vwap_val and n
+    nifty_df = nifty_df.reset_index
