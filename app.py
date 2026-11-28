@@ -458,7 +458,7 @@ if sel_row is not None:
         rr2s = 2.0
         rr3s = 3.0
         col_a, col_b = st.columns(2)
-    with col_a:
+        with col_b:  
         st.success("Long Setup")
         st.write("Entry: " + str(orb_h))
         st.write("Stop Loss: " + str(sl_buy))
