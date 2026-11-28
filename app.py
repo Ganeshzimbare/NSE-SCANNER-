@@ -4,12 +4,7 @@ import pandas as pd
 import numpy as np
 import streamlit.components.v1 as components
 from streamlit_autorefresh import st_autorefresh
-
-st.set_page_config(
-    page_title="NSE Intraday Scanner",
-    layout="wide",
-    page_icon="📈"
-)
+st.set_page_config(page_title="NSE Intraday Scanner", layout="wide", page_icon="📈")
 auto = st.sidebar.checkbox("Auto Refresh", value=True)
 if auto:
     st_autorefresh(interval=60*1000, key="refresh")
@@ -33,7 +28,6 @@ st.sidebar.write("VWAP Trend Filter")
 st.sidebar.write("PDH PDL Breakout")
 st.sidebar.write("Pivot Points")
 st.sidebar.write("ATR Based SL Target")
-
 names_txt = """
 RELIANCE
 HDFCBANK
@@ -72,7 +66,6 @@ for nm in names_list:
     if nm == "M&M":
         sym = "M&M.NS"
     stocks_list.append([nm, sym])
-
 def calc_rsi(series, period=14):
     delta = series.diff()
     up = delta.where(delta > 0, 0)
@@ -82,7 +75,6 @@ def calc_rsi(series, period=14):
     rs = up / (down + 0.000001)
     out = 100 - 100 / (1 + rs)
     return out
-
 def calc_atr(df, period=14):
     h = df["High"]
     l = df["Low"]
@@ -94,14 +86,12 @@ def calc_atr(df, period=14):
     tr = pd.concat([t1, t2, t3], axis=1)
     tr = tr.max(axis=1)
     return tr.rolling(period).mean()
-
 def calc_macd(series):
     e12 = series.ewm(span=12).mean()
     e26 = series.ewm(span=26).mean()
     macd = e12 - e26
     sig = macd.ewm(span=9).mean()
     return macd, sig
-
 def calc_pivots(high, low, close):
     piv = (high + low + close) / 3
     r1 = 2 * piv - low
@@ -109,7 +99,6 @@ def calc_pivots(high, low, close):
     r2 = piv + (high - low)
     s2 = piv - (high - low)
     return piv, r1, s1, r2, s2
-
 @st.cache_data(ttl=60)
 def load_all():
     tickers = []
@@ -118,12 +107,10 @@ def load_all():
     tick_str = " ".join(tickers)
     data = yf.download(tick_str, period="2d", interval="5m", group_by="ticker", progress=False, auto_adjust=False, threads=True)
     return data
-
 @st.cache_data(ttl=60)
 def load_nifty():
     data = yf.download("^NSEI", period="2d", interval="5m", progress=False, auto_adjust=False)
     return data
-
 nifty_df = load_nifty()
 nifty_trend = "Neutral"
 nifty_ch = 0
@@ -149,108 +136,4 @@ if not nifty_df.empty:
         nifty_trend = "Bullish"
     if n_curr < n_vwap_val and nifty_ch < -0.2:
         nifty_trend = "Bearish"
-    if n_curr >= n_vwap_val and nifty_ch <= 0.2:
-        if n_curr <= n_vwap_val or nifty_ch >= -0.2:
-            nifty_trend = "Sideways"
-
-st.markdown("### Market Overview")
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("NIFTY 50", round(n_curr, 2))
-c2.metric("Nifty Change", round(nifty_ch, 2))
-c3.metric("Nifty Trend", nifty_trend)
-c4.metric("Nifty VWAP", round(n_vwap_val, 2))
-with st.spinner("Loading Market Data..."):
-    all_data = load_all()
-    data_list = []
-    for item in stocks_list:
-        name = item[0]
-        sym = item[1]
-        try:
-            if sym not in all_data.columns.get_level_values(0):
-                continue
-            df = all_data[sym].copy()
-            df = df.dropna()
-            if len(df) < 20:
-                continue
-            df = df.reset_index()
-            df["Date"] = pd.to_datetime(df["Datetime"]).dt.date
-            today = df["Date"].iloc[-1]
-            tdf = df[df["Date"] == today].copy()
-            pdf = df[df["Date"] < today]
-            if tdf.empty or pdf.empty:
-                continue
-            p_last = pdf["Date"].iloc[-1]
-            pday = pdf[pdf["Date"] == p_last]
-            p_high = float(pday["High"].max())
-            p_low = float(pday["Low"].min())
-            p_close = float(pdf["Close"].iloc[-1])
-            p_vol = int(pday["Volume"].sum())
-            o = float(tdf["Open"].iloc[0])
-            cur = float(tdf["Close"].iloc[-1])
-            vol = int(tdf["Volume"].sum())
-            chg = (cur - o) / (o + 0.000001) * 100
-            gap = (o - p_close) / (p_close + 0.000001) * 100
-            orb = tdf.head(3)
-            orb_h = float(orb["High"].max())
-            orb_l = float(orb["Low"].min())
-            tdf["VWAP"] = tdf["Close"] * tdf["Volume"]
-            tdf["VWAP"] = tdf["VWAP"].cumsum()
-            tdf["VWAP"] = tdf["VWAP"] / (tdf["Volume"].cumsum() + 1)
-            vwap = float(tdf["VWAP"].iloc[-1])
-            tdf["RSI"] = calc_rsi(tdf["Close"])
-            rsi = float(tdf["RSI"].iloc[-1])
-            if pd.isna(rsi):
-                rsi = 50
-            tdf["EMA9"] = tdf["Close"].ewm(span=9).mean()
-            tdf["EMA21"] = tdf["Close"].ewm(span=21).mean()
-            ema9 = float(tdf["EMA9"].iloc[-1])
-            ema21 = float(tdf["EMA21"].iloc[-1])
-            tdf["ATR"] = calc_atr(tdf)
-            atr = float(tdf["ATR"].iloc[-1])
-            if pd.isna(atr):
-                atr = cur * 0.005
-            macd_s, sig_s = calc_macd(tdf["Close"])
-            macd_v = float(macd_s.iloc[-1])
-            piv, r1, s1, r2, s2 = calc_pivots(p_high, p_low, p_close)
-            v_ratio = vol / (p_vol + 1)
-            orb_st = "Inside ORB"
-            if cur > orb_h:
-                orb_st = "ORB Breakout Up"
-            if cur < orb_l:
-                orb_st = "ORB Breakdown"
-            pdh_st = ""
-            if cur > p_high:
-                pdh_st = "Above PDH"
-            if cur < p_low:
-                pdh_st = "Below PDL"
-            vwap_pos = "Above VWAP"
-            if cur < vwap:
-                vwap_pos = "Below VWAP"
-            row = []
-            row.append(name)
-            row.append(round(cur, 2))
-            row.append(round(chg, 2))
-            row.append(round(gap, 2))
-                        row.append(round(vwap, 2))
-            row.append(vwap_pos)
-            row.append(round(rsi, 1))
-            row.append(round(macd_v, 2))
-            row.append(round(atr, 2))
-            row.append(orb_st)
-            row.append(pdh_st)
-            row.append(str(round(v_ratio, 1)) + "x")
-            row.append(round(v_ratio, 2))
-            row.append(round(ema9, 2))
-            row.append(round(ema21, 2))
-            row.append(round(p_high, 2))
-            row.append(round(p_low, 2))
-            row.append(round(orb_h, 2))
-            row.append(round(orb_l, 2))
-            row.append(round(piv, 2))
-            row.append(round(r1, 2))
-            row.append(round(s1, 2))
-            row.append(round(r2, 2))
-            row.append(round(s2, 2))
-            data_list.append(row)
-        except:
-            continue
+    if n_curr >= n_vwap_val and n
