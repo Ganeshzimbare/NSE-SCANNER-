@@ -3,12 +3,47 @@ import yfinance as yf
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
+import streamlit.components.v1 as components
 from streamlit_autorefresh import st_autorefresh
 
 st.set_page_config(page_title="NSE Scanner PRO MAX", layout="wide")
 st_autorefresh(interval=60 * 1000, key="refresh")
-st.title("NSE Intraday Scanner - PRO MAX")
-st.caption("LIVE - Auto Refresh 60 sec")
+st.title("NSE Intraday Scanner - PRO MAX - SAB KUCH")
+st.caption("LIVE - Auto Refresh 60 sec | SL = Swing + ATR | Target = ATR + Resistance + Fib")
+
+st.sidebar.markdown("### Paisa Setting")
+capital = st.sidebar.number_input("Total Capital Rs", value=50000, step=5000)
+risk_pct = st.sidebar.slider("Ek Trade me Risk %", 0.5, 2.0, 1.0)
+risk_money = capital * risk_pct / 100
+st.sidebar.info("Ek trade me max loss: " + str(round(risk_money, 0)) + " Rs")
+
+nifty_df = yf.download("^NSEI", period="2d", interval="5m", progress=False, auto_adjust=False)
+nifty_trend = "SIDEWAYS"
+nifty_ch = 0
+if not nifty_df.empty:
+    if isinstance(nifty_df.columns, pd.MultiIndex):
+        nifty_df.columns = nifty_df.columns.get_level_values(0)
+    nifty_df = nifty_df.reset_index()
+    nifty_df["Date"] = pd.to_datetime(nifty_df["Datetime"]).dt.date
+    n_today = nifty_df["Date"].iloc[-1]
+    n_today_df = nifty_df[nifty_df["Date"] == n_today]
+    n_open = float(n_today_df["Open"].iloc[0])
+    n_curr = float(n_today_df["Close"].iloc[-1])
+    n_vwap = (n_today_df["Close"] * n_today_df["Volume"]).cumsum() / n_today_df["Volume"].cumsum()
+    n_vwap_val = float(n_vwap.iloc[-1])
+    nifty_ch = ((n_curr - n_open) / n_open) * 100
+    if n_curr > n_vwap_val and nifty_ch > 0.2:
+        nifty_trend = "UP - Sirf BUY lo"
+    elif n_curr < n_vwap_val and nifty_ch < -0.2:
+        nifty_trend = "DOWN - Sirf SELL lo"
+    else:
+        nifty_trend = "SIDEWAYS - Chhota trade lo"
+    if "UP" in nifty_trend:
+        st.success("NIFTY 50: " + str(round(n_curr, 1)) + " (" + str(round(nifty_ch, 2)) + "%) | Trend: " + nifty_trend + " | VWAP: " + str(round(n_vwap_val, 1)))
+    elif "DOWN" in nifty_trend:
+        st.error("NIFTY 50: " + str(round(n_curr, 1)) + " (" + str(round(nifty_ch, 2)) + "%) | Trend: " + nifty_trend + " | VWAP: " + str(round(n_vwap_val, 1)))
+    else:
+        st.warning("NIFTY 50: " + str(round(n_curr, 1)) + " (" + str(round(nifty_ch, 2)) + "%) | Trend: " + nifty_trend)
 
 stocks_list = []
 stocks_list.append(["RELIANCE", "RELIANCE.NS"])
@@ -65,6 +100,51 @@ def calc_rsi(series, period=14):
     loss = -delta.where(delta < 0, 0).rolling(period).mean()
     rs = gain / (loss + 1e-9)
     return 100 - (100 / (1 + rs))
+
+def calc_atr(df, period=14):
+    h = df["High"]
+    l = df["Low"]
+    c = df["Close"]
+    prev_c = c.shift(1)
+    tr1 = h - l
+    tr2 = abs(h - prev_c)
+    tr3 = abs(l - prev_c)
+    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+    return tr.rolling(period).mean()
+
+def get_pattern(df):
+    if len(df) < 3:
+        return "No Pattern"
+    c0 = df.iloc[-1]
+    c1 = df.iloc[-2]
+    o0 = float(c0["Open"])
+    cl0 = float(c0["Close"])
+    hi0 = float(c0["High"])
+    lo0 = float(c0["Low"])
+    o1 = float(c1["Open"])
+    cl1 = float(c1["Close"])
+    body0 = abs(cl0 - o0)
+    body1 = abs(cl1 - o1)
+    rng0 = hi0 - lo0
+    if rng0 == 0:
+        return "No Pattern"
+    upper_wick = hi0 - max(o0, cl0)
+    lower_wick = min(o0, cl0) - lo0
+    if cl0 > o1 and o0 < cl1 and cl0 > o1 and body0 > body1:
+        return "Bullish Engulfing - STRONG BUY Pattern"
+    if cl0 < o1 and o0 > cl1 and cl0 < o1 and body0 > body1:
+        return "Bearish Engulfing - STRONG SELL Pattern"
+    if lower_wick > body0 * 2 and upper_wick < body0 * 0.5 and cl0 > o0:
+        return "Hammer - Bottom se Reversal"
+    if upper_wick > body0 * 2 and lower_wick < body0 * 0.5 and cl0 < o0:
+        return "Shooting Star - Upar se Girne wala"
+    if body0 < rng0 * 0.15:
+        return "Doji - Confusion, Ruko"
+    if cl0 > o0 and cl1 > float(c1["Open"]) and cl0 > cl1:
+        return "2 Green Candle - Momentum UP"
+    if cl0 < o0 and cl1 < float(c1["Open"]) and cl0 < cl1:
+        return "2 Red Candle - Momentum DOWN"
+    return "No Clear Pattern"
 
 data_list = []
 for item in stocks_list:
@@ -232,7 +312,7 @@ else:
     st.warning("Market band hai. Monday 9:15 ko live dikhega.")
 
 st.divider()
-st.markdown("### Stock Chuno - Full Analysis")
+st.markdown("### Stock Chuno - Full Technical Analysis")
 all_names = []
 for x in stocks_list:
     all_names.append(x[0])
@@ -266,66 +346,113 @@ vol_ratio = curr_vol / (prev_vol + 1)
 today_df["VWAP"] = (today_df["Close"] * today_df["Volume"]).cumsum() / today_df["Volume"].cumsum()
 today_df["RSI"] = calc_rsi(today_df["Close"])
 today_df["EMA20"] = today_df["Close"].ewm(span=20).mean()
+today_df["EMA50"] = today_df["Close"].ewm(span=50).mean()
+today_df["ATR"] = calc_atr(today_df)
 curr = float(today_df["Close"].iloc[-1])
 vwap = float(today_df["VWAP"].iloc[-1])
 rsi = float(today_df["RSI"].iloc[-1])
 if pd.isna(rsi):
     rsi = 50
+ema20 = float(today_df["EMA20"].iloc[-1])
+ema50 = float(today_df["EMA50"].iloc[-1])
+atr = float(today_df["ATR"].iloc[-1])
+if pd.isna(atr):
+    atr = curr * 0.005
 open_p = float(today_df["Open"].iloc[0])
 ch = ((curr - open_p) / open_p) * 100
 gap = ((open_p - prev_close) / prev_close) * 100
 orb_h = float(today_df.head(3)["High"].max())
 orb_l = float(today_df.head(3)["Low"].min())
+last10 = today_df.tail(10)
+swing_low = float(last10["Low"].min())
+swing_high = float(last10["High"].max())
+pattern = get_pattern(today_df)
 first = today_df.iloc[0]
 if float(first["Close"]) > float(first["Open"]):
     first_txt = "Green"
 else:
     first_txt = "Red"
 st.markdown("#### " + sel + " - " + str(round(curr, 2)) + " Rs (" + str(round(ch, 2)) + "%) | Gap: " + str(round(gap, 2)) + "% | 1st: " + first_txt)
-m1, m2, m3, m4 = st.columns(4)
+m1, m2, m3, m4, m5 = st.columns(5)
 m1.metric("VWAP", round(vwap, 2))
 m2.metric("RSI", round(rsi, 1))
-m3.metric("Vol Spike", str(round(vol_ratio, 1)) + "x")
-m4.metric("ORB / Kal High", str(round(orb_h, 2)) + " / " + str(round(prev_high, 2)))
-st.markdown("**Buying / Selling Kab Karni Hai?**")
+m3.metric("ATR", round(atr, 2))
+m4.metric("EMA 20/50", str(round(ema20, 1)) + " / " + str(round(ema50, 1)))
+m5.metric("Vol Spike", str(round(vol_ratio, 1)) + "x")
+st.info("Candlestick Pattern: " + pattern + " | Nifty Trend: " + nifty_trend)
+st.info("Swing Low (10 candle): " + str(round(swing_low, 2)) + " | Swing High: " + str(round(swing_high, 2)) + " | ORB: " + str(round(orb_l, 2)) + " - " + str(round(orb_h, 2)) + " | Kal High/Low: " + str(round(prev_high, 2)) + " / " + str(round(prev_low, 2)))
+st.markdown("**Smart SL + Entry + Smart Target + Quantity - Sab Technical Based**")
 entry = round(curr, 2)
-sl_buy = round(orb_h, 2)
-risk = entry - sl_buy
-if risk <= 0:
-    risk = entry * 0.003
-t1_buy = round(entry + risk * 1, 2)
-t2_buy = round(entry + risk * 2, 2)
-t3_buy = round(entry + risk * 3, 2)
-entry_low_buy = round(orb_h, 2)
-entry_high_buy = round(orb_h + risk * 0.5, 2)
-sl_sell = round(orb_l, 2)
-risk_s = sl_sell - entry
-if risk_s <= 0:
-    risk_s = entry * 0.003
-t1_sell = round(entry - risk_s * 1, 2)
-t2_sell = round(entry - risk_s * 2, 2)
-t3_sell = round(entry - risk_s * 3, 2)
-entry_low_sell = round(orb_l - risk_s * 0.5, 2)
-entry_high_sell = round(orb_l, 2)
-if curr > orb_h and curr > vwap and curr > prev_high and 50 < rsi < 70:
-    st.success("JACKPOT BUY | ENTRY LO: " + str(entry_low_buy) + " se " + str(entry_high_buy) + " ke beech (ORB retest pe) | SL: " + str(sl_buy) + " ke neeche | T1 " + str(t1_buy) + " | T2 " + str(t2_buy) + " | T3 " + str(t3_buy) + " | RISK " + str(round(risk, 2)) + " Rs")
-elif curr > orb_h and curr > vwap:
-    st.success("BUY ZONE | ENTRY LO: " + str(entry_low_buy) + " se " + str(entry_high_buy) + " ke beech (ORB retest pe, bhaag ke mat lo) | SL: " + str(sl_buy) + " ke neeche lagao | T1 " + str(t1_buy) + " | T2 " + str(t2_buy) + " | T3 " + str(t3_buy) + " | RISK " + str(round(risk, 2)) + " Rs")
-elif curr < orb_l and curr < vwap:
-    st.error("SELL ZONE | ENTRY KARO: " + str(entry_low_sell) + " se " + str(entry_high_sell) + " ke beech (ORB Low retest pe) | SL: " + str(sl_sell) + " ke upar lagao | T1 " + str(t1_sell) + " | T2 " + str(t2_sell) + " | T3 " + str(t3_sell))
+sl_buy_tech = round(min(swing_low, orb_l) - atr * 0.2, 2)
+risk_buy = entry - sl_buy_tech
+if risk_buy <= 0:
+    risk_buy = atr * 1.5
+    sl_buy_tech = round(entry - risk_buy, 2)
+qty_buy = int(risk_money / risk_buy) if risk_buy > 0 else 0
+amt_buy = round(qty_buy * entry, 0)
+orb_range = orb_h - orb_l
+if orb_range <= 0:
+    orb_range = atr
+t1_buy = round(entry + atr * 1.5, 2)
+t1_buy_label = "ATR x 1.5"
+if prev_high > entry and prev_high < t1_buy + atr:
+    t1_buy = round(prev_high, 2)
+    t1_buy_label = "Kal High (Resistance)"
+t2_buy = round(t1_buy + atr * 1.5, 2)
+t2_buy_label = "T1 + ATR x 1.5"
+fib_buy = round(entry + risk_buy * 1.618, 2)
+if fib_buy > t2_buy:
+    t2_buy = fib_buy
+    t2_buy_label = "Fib 1.618"
+t3_buy = round(t2_buy + orb_range, 2)
+t3_buy_label = "T2 + ORB Range"
+rr1 = round((t1_buy - entry) / risk_buy, 2)
+rr2 = round((t2_buy - entry) / risk_buy, 2)
+rr3 = round((t3_buy - entry) / risk_buy, 2)
+sl_sell_tech = round(max(swing_high, orb_h) + atr * 0.2, 2)
+risk_sell = sl_sell_tech - entry
+if risk_sell <= 0:
+    risk_sell = atr * 1.5
+    sl_sell_tech = round(entry + risk_sell, 2)
+qty_sell = int(risk_money / risk_sell) if risk_sell > 0 else 0
+amt_sell = round(qty_sell * entry, 0)
+t1_sell = round(entry - atr * 1.5, 2)
+t1_sell_label = "ATR x 1.5"
+if prev_low < entry and prev_low > t1_sell - atr:
+    t1_sell = round(prev_low, 2)
+    t1_sell_label = "Kal Low (Support)"
+t2_sell = round(t1_sell - atr * 1.5, 2)
+t2_sell_label = "T1 - ATR x 1.5"
+fib_sell = round(entry - risk_sell * 1.618, 2)
+if fib_sell < t2_sell:
+    t2_sell = fib_sell
+    t2_sell_label = "Fib 1.618"
+t3_sell = round(t2_sell - orb_range, 2)
+t3_sell_label = "T2 - ORB Range"
+rr1_s = round((entry - t1_sell) / risk_sell, 2)
+rr2_s = round((entry - t2_sell) / risk_sell, 2)
+rr3_s = round((entry - t3_sell) / risk_sell, 2)
+is_bull_pattern = "Bullish" in pattern or "Hammer" in pattern or "Momentum UP" in pattern
+is_bear_pattern = "Bearish" in pattern or "Shooting" in pattern or "Momentum DOWN" in pattern
+nifty_ok_buy = "DOWN" not in nifty_trend
+nifty_ok_sell = "UP" not in nifty_trend
+if curr > orb_h and curr > vwap and curr > ema20 and is_bull_pattern and nifty_ok_buy:
+    st.success("JACKPOT BUY | ENTRY: " + str(round(orb_h, 2)) + " retest pe | SL: " + str(sl_buy_tech) + " | QTY: " + str(qty_buy) + " share (Rs " + str(amt_buy) + " lagenge, Loss max " + str(round(risk_money, 0)) + " Rs) | T1 " + str(t1_buy) + " (" + t1_buy_label + ", RR " + str(rr1) + ") | T2 " + str(t2_buy) + " (" + t2_buy_label + ", RR " + str(rr2) + ") | T3 " + str(t3_buy) + " (" + t3_buy_label + ", RR " + str(rr3) + ")")
+elif curr > orb_h and curr > vwap and nifty_ok_buy:
+    st.success("BUY ZONE | ENTRY: " + str(round(orb_h, 2)) + " retest pe | SL: " + str(sl_buy_tech) + " | QTY: " + str(qty_buy) + " share (Rs " + str(amt_buy) + ") | T1 " + str(t1_buy) + " (" + t1_buy_label + ") | T2 " + str(t2_buy) + " (" + t2_buy_label + ") | T3 " + str(t3_buy) + " (" + t3_buy_label + ") | Pattern: " + pattern)
+elif curr < orb_l and curr < vwap and is_bear_pattern and nifty_ok_sell:
+    st.error("STRONG SELL | ENTRY: " + str(round(orb_l, 2)) + " retest pe | SL: " + str(sl_sell_tech) + " | QTY: " + str(qty_sell) + " share (Rs " + str(amt_sell) + ") | T1 " + str(t1_sell) + " (" + t1_sell_label + ", RR " + str(rr1_s) + ") | T2 " + str(t2_sell) + " (" + t2_sell_label + ", RR " + str(rr2_s) + ") | T3 " + str(t3_sell) + " (" + t3_sell_label + ", RR " + str(rr3_s) + ")")
+elif curr < orb_l and curr < vwap and nifty_ok_sell:
+    st.error("SELL ZONE | ENTRY: " + str(round(orb_l, 2)) + " retest pe | SL: " + str(sl_sell_tech) + " | QTY: " + str(qty_sell) + " share | T1 " + str(t1_sell) + " (" + t1_sell_label + ") | T2 " + str(t2_sell) + " (" + t2_sell_label + ") | T3 " + str(t3_sell) + " (" + t3_sell_label + ") | Pattern: " + pattern)
+elif "DOWN" in nifty_trend and curr > orb_h:
+    st.warning("NIFTY DOWN hai, isliye BUY mat lo chahe stock up dikh raha ho. SELL ka wait karo.")
+elif "UP" in nifty_trend and curr < orb_l:
+    st.warning("NIFTY UP hai, isliye SELL mat lo. BUY ka wait karo.")
+elif "Doji" in pattern:
+    st.warning("DOJI hai - Market confuse hai. Abhi NO TRADE.")
 elif rsi >= 70:
-    st.warning("OVERBOUGHT - RSI " + str(round(rsi, 1)) + " hai. VWAP " + str(round(vwap, 2)) + " pe aane do, abhi entry mat lo.")
+    st.warning("OVERBOUGHT - RSI " + str(round(rsi, 1)) + " hai. VWAP " + str(round(vwap, 2)) + " pe aane do.")
 elif curr < vwap:
     st.error("WEAK - VWAP " + str(round(vwap, 2)) + " ke neeche hai. Entry mat lo.")
 else:
-    st.info("ORB KE ANDAR - Abhi WAIT karo. Upar " + str(round(orb_h, 2)) + " tute toh BUY, neeche " + str(round(orb_l, 2)) + " tute toh SELL.")
-fig = go.Figure(data=[go.Candlestick(x=today_df["Datetime"], open=today_df["Open"], high=today_df["High"], low=today_df["Low"], close=today_df["Close"], name="Candle")])
-fig.add_trace(go.Scatter(x=today_df["Datetime"], y=today_df["VWAP"], line=dict(color="orange", width=2), name="VWAP"))
-fig.add_trace(go.Scatter(x=today_df["Datetime"], y=today_df["EMA20"], line=dict(color="blue", width=1), name="EMA 20"))
-fig.add_hline(y=orb_h, line_dash="dash", line_color="green", annotation_text="ORB High")
-fig.add_hline(y=orb_l, line_dash="dash", line_color="red", annotation_text="ORB Low")
-fig.add_hline(y=prev_high, line_dash="dot", line_color="purple", annotation_text="Kal High")
-fig.add_hline(y=prev_low, line_dash="dot", line_color="purple", annotation_text="Kal Low")
-fig.update_layout(title=sel + " - 5 Min Candle", xaxis_rangeslider_visible=False, height=460)
-st.plotly_chart(fig, use_container_width=True)
-st.caption("Educational Only. SL jarur lagao.")
+    st.info("ORB KE ANDAR - WAIT karo. Upar " + str(round(orb_h, 2)) + " tute toh BUY, SL " + str(sl_buy_tech) + " QTY " + str(qty_buy) + " T1 " + str(t1_buy) + " | Neeche " + str(round(orb_l, 2)) + " tute toh SELL, SL " + str(sl_sell_tech) + " QTY " + str
