@@ -464,14 +464,14 @@ if sel_row is not None:
         st.write("Target 1: " + str(t1_buy) + " RR " + str(rr1))
         st.write("Target 2: " + str(t2_buy) + " RR " + str(rr2))
         st.write("Target 3: " + str(t3_buy) + " RR " + str(rr3))
-            with col_b:
-                        st.error("Short Setup")
-                        st.write("Entry: " + str(orb_l))
-                        st.write("Stop Loss: " + str(sl_sell))
-                        st.write("Quantity: " + str(qty_sell))
-                        st.write("Target 1: " + str(t1_sell) + " RR " + str(rr1s))
-                        st.write("Target 2: " + str(t2_sell) + " RR " + str(rr2s))
-                        st.write("Target 3: " + str(t3_sell) + " RR " + str(rr3s))
+    with col_b:
+        st.error("Short Setup")
+        st.write("Entry: " + str(orb_l))
+        st.write("Stop Loss: " + str(sl_sell))
+        st.write("Quantity: " + str(qty_sell))
+        st.write("Target 1: " + str(t1_sell) + " RR " + str(rr1s))
+        st.write("Target 2: " + str(t2_sell) + " RR " + str(rr2s))
+        st.write("Target 3: " + str(t3_sell) + " RR " + str(rr3s))
     if "Buy" in sig and cur > vwap:
         st.success("Bias: Long - Above VWAP")
     if "Sell" in sig and cur < vwap:
