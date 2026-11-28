@@ -436,15 +436,12 @@ if sel_row is not None:
         qty_buy = 0
     t1_buy = round(cur + atr * 1.5, 2)
     if p_high > cur and p_high < t1_buy + atr:
-        t1_buy = round(p_high, 2)
-    t2_buy = round(t1_buy + atr * 1.5, 2)
-    fib_buy = round(cur + risk_buy * 1.618, 2)
-    if fib_buy > t2_buy:
-        t2_buy = fib_buy
-    t3_buy = round(t2_buy + (orb_h - orb_l), 2)
-    rr1 = round((t1_buy - cur) / (risk_buy + 0.000001), 2)
-    rr2 = round((t2_buy - cur) / (risk_buy + 0.000001), 2)
-    rr3 = round((t3_buy - cur) / (risk_buy + 0.000001), 2)
+        t1_buy = round(orb_h + risk_buy * 1.0, 2)
+t2_buy = round(orb_h + risk_buy * 2.0, 2)
+t3_buy = round(orb_h + risk_buy * 3.0, 2)
+rr1 = 1.0
+rr2 = 2.0
+rr3 = 3.0
     sl_sell = round(max(orb_h, r1) + atr * 0.2, 2)
     risk_sell = sl_sell - cur
     if risk_sell <= 0:
@@ -456,17 +453,12 @@ if sel_row is not None:
     t1_sell = round(cur - atr * 1.5, 2)
     if p_low < cur and p_low > t1_sell - atr:
         t1_sell = round(p_low, 2)
-    t2_sell = round(t1_sell - atr * 1.5, 2)
-    fib_sell = round(cur - risk_sell * 1.618, 2)
-    if fib_sell < t2_sell:
-        t2_sell = fib_sell
-    t3_sell = round(t2_sell - (orb_h - orb_l), 2)
-    rr1s = round((cur - t1_sell) / (risk_sell + 0.000001), 2)
-    rr2s = round((cur - t2_sell) / (risk_sell + 0.000001), 2)
-    rr3s = round((cur - t3_sell) / (risk_sell + 0.000001), 2)
-    st.markdown("### Trade Setup")
-    col_a, col_b = st.columns(2)
-    with col_a:
+    t1_sell = round(orb_l - risk_sell * 1.0, 2)
+t2_sell = round(orb_l - risk_sell * 2.0, 2)
+t3_sell = round(orb_l - risk_sell * 3.0, 2)
+rr1s = 1.0
+rr2s = 2.0
+rr3s = 3.0
         st.success("Long Setup")
         st.write("Entry: " + str(orb_h))
         st.write("Stop Loss: " + str(sl_buy))
