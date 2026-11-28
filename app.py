@@ -496,13 +496,13 @@ if sel_row is not None:
         st.info("Long above " + str(orb_h))
     if "Buy" not in sig and "Sell" not in sig:
         st.info("Short below " + str(orb_l))
-    st.markdown("### Live Chart")
+        st.markdown("### Live Chart")
     tv_sym2 = sel
     if sel == "M&M":
         tv_sym2 = "M%26M"
     if sel == "ZOMATO":
         tv_sym2 = "ETERNAL"
-    tv_link = "NSE:" + tv_sym2
+    tv_link = "NSE%3A" + tv_sym2
     chart_html = """
     <iframe src="https://s.tradingview.com/widgetembed/?symbol=SYM_HERE&interval=5&hidesidetoolbar=0&hidetoptoolbar=0&symboledit=1&saveimage=1&toolbarbg=f1f3f6&studies=[]&hideideas=1&theme=dark&style=1&timezone=Asia%2FKolkata&withdateranges=1&showpopupbutton=1&locale=en&range=1D" width="100%" height="600" frameborder="0" allowtransparency="true" scrolling="no"></iframe>
     """
