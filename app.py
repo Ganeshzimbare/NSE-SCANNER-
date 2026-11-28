@@ -342,8 +342,8 @@ with f2:
 with f3:
     sort_by = st.selectbox("Sort By", ["Change %", "Volume", "RSI", "Price"])
 df_show = df_final.copy()
-if search != "":
-    df_show = df_show[df_show["Symbol"].str.contains(search.upper())]
+if search.strip() != "":
+    df_show = df_show[df_show["Symbol"].str.contains(search.strip().upper(), case=False, regex=False, na=False)]
 if sig_filter != "All":
     df_show = df_show[df_show["Signal"] == sig_filter]
 if sort_by == "Volume":
