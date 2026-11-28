@@ -5,14 +5,14 @@ import pandas as pd
 st.set_page_config(page_title="NSE Scanner Pro", layout="wide")
 st.title("📈 NSE Intraday Scanner - Pro")
 
-stocks = ["RELIANCE.NS","HDFCBANK.NS","TCS.NS","INFY.NS","ICICIBANK.NS","SBIN.NS","ITC.NS","LT.NS","TITAN.NS","TATAMOTORS.NS","BEL.NS","HCLTECH.NS","CIPLA.NS","ONGC.NS","POWERGRID.NS","NTPC.NS","COALINDIA.NS","TATASTEEL.NS","JSWSTEEL.NS","ADANIENT.NS"]
+stocks = ["RELIANCE.NS","HDFCBANK.NS","TCS.NS","INFY.NS","ICICIBANK.NS","SBIN.NS","ITC.NS","LT.NS","TITAN.NS","BEL.NS","HCLTECH.NS","CIPLA.NS","ONGC.NS","POWERGRID.NS","NTPC.NS","COALINDIA.NS","TATASTEEL.NS","JSWSTEEL.NS","ADANIENT.NS"]
 
 @st.cache_data(ttl=300)
 def get_data():
     rows = []
     for sym in stocks:
         try:
-            df = yf.download(sym, period="5d", interval="15m", progress=False, auto_adjust=True)
+            df = yf.download(sym, period="5d", interval="15m", progress=False, auto_adjust=True, threads=False)
             if df.empty or len(df) < 20: continue
             if isinstance(df.columns, pd.MultiIndex):
                 df.columns = df.columns.get_level_values(0)
