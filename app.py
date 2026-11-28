@@ -456,8 +456,7 @@ if sel_row is not None:
         t3_sell = round(orb_l - risk_sell * 3.0, 2)
         rr1s = 1.0
         rr2s = 2.0
-        rr3s = 3.0
-        col_a, col_b = st.columns(2)
+        rr3s = 3.0 
     with col_a:  
         st.success("Long Setup")
         st.write("Entry: " + str(orb_h))
