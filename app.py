@@ -5,7 +5,7 @@ import numpy as np
 import streamlit.components.v1 as components
 from streamlit_autorefresh import st_autorefresh
 
-st.set_page_config(page_title="NSE Scanner PRO - Aaj Ka Paisa Kahan Hai?", layout="wide", page_icon="🔥")
+st.set_page_config(page_title="NSE Scanner PRO", layout="wide", page_icon="🔥")
 st_autorefresh(interval=60 * 1000, key="refresh")
 
 st.markdown("""
@@ -20,16 +20,10 @@ section[data-testid="stSidebar"] { background-color: #131722; }
 """, unsafe_allow_html=True)
 
 st.markdown("""
-<div style="background: linear-gradient(90deg, #ff512f, #dd2476); padding: 22px; border-radius: 15px; display:flex; justify-content:space-between; align-items:center;">
-<div>
+<div style="background: linear-gradient(90deg, #ff512f, #dd2476); padding: 22px; border-radius: 15px;">
 <div style="font-size:30px; font-weight:900; color:white;">🔥 NSE SCANNER <span style="color:#ffe600;">PRO MAX</span></div>
 <div style="color:white; font-size:14px; margin-top:4px; font-weight:600;">Aaj Ka Paisa Kahan Hai? • ORB Breakout • VWAP • Smart SL & Target</div>
-<div style="color:#ffdce5; font-size:12px; margin-top:2px;">Har 60 Second Me Auto Update • Intraday Traders Ke Liye Bana Hai</div>
-</div>
-<div style="text-align:right; color:white; background: rgba(0,0,0,0.3); padding: 10px 16px; border-radius: 12px;">
-<div style="font-size:11px; letter-spacing:1px;">MARKET STATUS</div>
-<div style="font-size:20px; font-weight:800; color:#00ff88;">● LIVE</div>
-</div>
+<div style="color:#ffdce5; font-size:12px;">Har 60 Second Me Auto Update • Intraday Traders Ke Liye</div>
 </div>
 """, unsafe_allow_html=True)
 st.write("")
@@ -38,14 +32,14 @@ st.sidebar.markdown("### ⚙️ Apna Paisa Set Karo")
 capital = st.sidebar.number_input("Total Capital Rs", value=50000, step=5000)
 risk_pct = st.sidebar.slider("Ek Trade me Risk %", 0.5, 2.0, 1.0)
 risk_money = capital * risk_pct / 100
-st.sidebar.success("✅ Max Loss / Trade: " + str(round(risk_money, 0)) + " Rs")
+st.sidebar.success("Max Loss / Trade: " + str(round(risk_money, 0)) + " Rs")
 st.sidebar.markdown("---")
-st.sidebar.markdown("### 🧠 Hamari Strategy Kya Hai?")
-st.sidebar.markdown("🔥 **ORB 15 Min** - Pehle 15 min ka High-Low tuta toh entry")
-st.sidebar.markdown("📍 **VWAP** - VWAP ke upar BUY, neeche SELL")
-st.sidebar.markdown("💥 **PDH / PDL** - Kal ka High-Low tuta toh bada move")
-st.sidebar.markdown("🛡️ **SL** - Swing Low + ATR se safe SL")
-st.sidebar.markdown("🎯 **Target** - ATR + Fib 1.618 se smart target")
+st.sidebar.markdown("### 🧠 Hamari Strategy")
+st.sidebar.markdown("🔥 ORB 15 Min Breakout")
+st.sidebar.markdown("📍 VWAP Filter")
+st.sidebar.markdown("💥 PDH / PDL Breakout")
+st.sidebar.markdown("🛡️ SL = Swing + ATR")
+st.sidebar.markdown("🎯 Target = ATR + Fib 1.618")
 
 stocks_list = []
 stocks_list.append(["RELIANCE", "RELIANCE.NS"])
@@ -67,4 +61,38 @@ stocks_list.append(["TITAN", "TITAN.NS"])
 stocks_list.append(["TATAMOTORS", "TATAMOTORS.NS"])
 stocks_list.append(["TATASTEEL", "TATASTEEL.NS"])
 stocks_list.append(["ONGC", "ONGC.NS"])
-stocks
+stocks_list.append(["ADANIENT", "ADANIENT.NS"])
+stocks_list.append(["NTPC", "NTPC.NS"])
+stocks_list.append(["POWERGRID", "POWERGRID.NS"])
+stocks_list.append(["HINDALCO", "HINDALCO.NS"])
+stocks_list.append(["JSWSTEEL", "JSWSTEEL.NS"])
+stocks_list.append(["TATACONSUM", "TATACONSUM.NS"])
+stocks_list.append(["HCLTECH", "HCLTECH.NS"])
+stocks_list.append(["TECHM", "TECHM.NS"])
+stocks_list.append(["WIPRO", "WIPRO.NS"])
+stocks_list.append(["BEL", "BEL.NS"])
+stocks_list.append(["TRENT", "TRENT.NS"])
+stocks_list.append(["ASIANPAINT", "ASIANPAINT.NS"])
+stocks_list.append(["ULTRACEMCO", "ULTRACEMCO.NS"])
+stocks_list.append(["COALINDIA", "COALINDIA.NS"])
+stocks_list.append(["BPCL", "BPCL.NS"])
+stocks_list.append(["CIPLA", "CIPLA.NS"])
+stocks_list.append(["GRASIM", "GRASIM.NS"])
+stocks_list.append(["ADANIPORTS", "ADANIPORTS.NS"])
+stocks_list.append(["SUZLON", "SUZLON.NS"])
+stocks_list.append(["YESBANK", "YESBANK.NS"])
+stocks_list.append(["IRFC", "IRFC.NS"])
+stocks_list.append(["RVNL", "RVNL.NS"])
+stocks_list.append(["IREDA", "IREDA.NS"])
+stocks_list.append(["IDEA", "IDEA.NS"])
+stocks_list.append(["VEDL", "VEDL.NS"])
+stocks_list.append(["JIOFIN", "JIOFIN.NS"])
+stocks_list.append(["ZOMATO", "ETERNAL.NS"])
+stocks_list.append(["PAYTM", "PAYTM.NS"])
+
+def calc_rsi(series, period=14):
+    delta = series.diff()
+    gain = delta.where(delta > 0, 0).rolling(period).mean()
+    loss = -delta.where(delta < 0, 0).rolling(period).mean()
+    rs = gain / (loss + 1e-9)
+    return 100 - (100 / (1 + rs
