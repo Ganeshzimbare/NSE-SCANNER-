@@ -5,33 +5,33 @@ import numpy as np
 import streamlit.components.v1 as components
 from streamlit_autorefresh import st_autorefresh
 
-st.set_page_config(page_title="NSE Scanner PRO", layout="wide", page_icon="🔥")
-st_autorefresh(interval=60 * 1000, key="refresh")
+st.set_page_config(
+    page_title="NSE Scanner PRO",
+    layout="wide",
+    page_icon="🔥"
+)
+st_autorefresh(interval=60*1000, key="refresh")
 
-st.markdown("""
-<style>
-.main { background-color: #0e1117; }
-h1, h2, h3, h4 { color: white !important; }
-div[data-testid="stMetric"] { background-color: #1a1e2a; border: 1px solid #2a2f3f; padding: 15px; border-radius: 12px; }
-div[data-testid="stMetricLabel"] { color: #9aa4b2 !important; font-size: 13px; }
-div[data-testid="stMetricValue"] { color: white !important; font-size: 22px; font-weight: 700; }
-section[data-testid="stSidebar"] { background-color: #131722; }
-</style>
-""", unsafe_allow_html=True)
-
-st.markdown("""
-<div style="background: linear-gradient(90deg, #ff512f, #dd2476); padding: 22px; border-radius: 15px;">
-<div style="font-size:30px; font-weight:900; color:white;">🔥 NSE SCANNER PRO MAX</div>
-<div style="color:white; font-size:14px; margin-top:4px; font-weight:600;">Aaj Ka Paisa Kahan Hai? ORB Breakout VWAP Smart SL Target</div>
-</div>
-""", unsafe_allow_html=True)
+st.markdown("## 🔥 NSE SCANNER PRO MAX")
+st.markdown("Aaj Ka Paisa Kahan Hai? ORB + VWAP + SL + Target")
 st.write("")
 
 st.sidebar.markdown("### Apna Paisa Set Karo")
-capital = st.sidebar.number_input("Total Capital Rs", value=50000, step=5000)
-risk_pct = st.sidebar.slider("Ek Trade me Risk %", 0.5, 2.0, 1.0)
+capital = st.sidebar.number_input(
+    "Total Capital Rs",
+    value=50000,
+    step=5000
+)
+risk_pct = st.sidebar.slider(
+    "Ek Trade me Risk %",
+    0.5,
+    2.0,
+    1.0
+)
 risk_money = capital * risk_pct / 100
-st.sidebar.success("Max Loss / Trade: " + str(round(risk_money, 0)) + " Rs")
+st.sidebar.success(
+    "Max Loss: " + str(round(risk_money, 0)) + " Rs"
+)
 
 stocks_list = []
 stocks_list.append(["RELIANCE", "RELIANCE.NS"])
@@ -84,9 +84,11 @@ stocks_list.append(["PAYTM", "PAYTM.NS"])
 
 def calc_rsi(series, period=14):
     delta = series.diff()
-    gain = delta.where(delta > 0, 0).rolling(period).mean()
-    loss = -delta.where(delta < 0, 0).rolling(period).mean()
-    rs = gain / (loss + 0.000000001)
+    gain = delta.where(delta > 0, 0)
+    gain = gain.rolling(period).mean()
+    loss = delta.where(delta < 0, 0)
+    loss = -loss.rolling(period).mean()
+    rs = gain / (loss + 0.000001)
     rsi_val = 100 - 100 / (1 + rs)
     return rsi_val
 
@@ -98,7 +100,8 @@ def calc_atr(df, period=14):
     tr1 = h - l
     tr2 = abs(h - prev_c)
     tr3 = abs(l - prev_c)
-    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+    tr = pd.concat([tr1, tr2, tr3], axis=1)
+    tr = tr.max(axis=1)
     return tr.rolling(period).mean()
 
 def get_pattern(df):
@@ -117,18 +120,107 @@ def get_pattern(df):
     rng0 = hi0 - lo0
     if rng0 == 0:
         return "No Pattern"
-    upper_wick = hi0 - max(o0, cl0)
-    lower_wick = min(o0, cl0) - lo0
-    if cl0 > o1 and o0 < cl1 and cl0 > o1 and body0 > body1:
-        return "Bullish Engulfing - Tez Wala"
-    if cl0 < o1 and o0 > cl1 and cl0 < o1 and body0 > body1:
-        return "Bearish Engulfing - Girne Wala"
-    if lower_wick > body0 * 2 and upper_wick < body0 * 0.5 and cl0 > o0:
-        return "Hammer - Neeche Se Uthane Wala"
-    if upper_wick > body0 * 2 and lower_wick < body0 * 0.5 and cl0 < o0:
-        return "Shooting Star - Upar Se Girane Wala"
+    up_wick = hi0 - max(o0, cl0)
+    low_wick = min(o0, cl0) - lo0
+    if cl0 > o1 and o0 < cl1:
+        if body0 > body1:
+            return "Bullish Engulfing"
+    if cl0 < o1 and o0 > cl1:
+        if body0 > body1:
+            return "Bearish Engulfing"
+    if low_wick > body0 * 2:
+        if up_wick < body0 * 0.5:
+            if cl0 > o0:
+                return "Hammer"
+    if up_wick > body0 * 2:
+        if low_wick < body0 * 0.5:
+            if cl0 < o0:
+                return "Shooting Star"
     if body0 < rng0 * 0.15:
-        return "Doji - Market Confuse Hai"
-    if cl0 > o0 and cl1 > float(c1["Open"]) and cl0 > cl1:
-        return "Momentum UP - Lagatar Green"
-    if cl0 < o0 and cl1 < float(c1
+        return "Doji"
+    if cl0 > o0 and cl1 > o1:
+        if cl0 > cl1:
+            return "Momentum UP"
+    if cl0 < o0 and cl1 < o1:
+        if cl0 < cl1:
+            return "Momentum DOWN"
+    return "No Clear Pattern"
+
+nifty_df = yf.download(
+    "^NSEI",
+    period="2d",
+    interval="5m",
+    progress=False,
+    auto_adjust=False
+)
+nifty_trend = "SIDEWAYS"
+nifty_ch = 0
+n_curr = 0
+if not nifty_df.empty:
+    if isinstance(nifty_df.columns, pd.MultiIndex):
+        nifty_df.columns = nifty_df.columns.get_level_values(0)
+    nifty_df = nifty_df.reset_index()
+    nifty_df["Date"] = pd.to_datetime(nifty_df["Datetime"]).dt.date
+    n_today = nifty_df["Date"].iloc[-1]
+    n_today_df = nifty_df[nifty_df["Date"] == n_today]
+    n_open = float(n_today_df["Open"].iloc[0])
+    n_curr = float(n_today_df["Close"].iloc[-1])
+    n_vwap = n_today_df["Close"] * n_today_df["Volume"]
+    n_vwap = n_vwap.cumsum()
+    n_vol = n_today_df["Volume"].cumsum()
+    n_vwap_val = float(n_vwap.iloc[-1] / n_vol.iloc[-1])
+    nifty_ch = (n_curr - n_open) / n_open * 100
+    if n_curr > n_vwap_val and nifty_ch > 0.2:
+        nifty_trend = "UP - Sirf BUY lo"
+    elif n_curr < n_vwap_val and nifty_ch < -0.2:
+        nifty_trend = "DOWN - Sirf SELL lo"
+    else:
+        nifty_trend = "SIDEWAYS"
+
+st.markdown("### Market Ka Baap - NIFTY")
+nc1, nc2, nc3, nc4 = st.columns(4)
+nc1.metric("NIFTY 50", round(n_curr, 1))
+nc2.metric("NIFTY MOOD", nifty_trend)
+nc3.metric("CAPITAL", "Rs " + str(capital))
+nc4.metric("RISK", "Rs " + str(round(risk_money, 0)))
+
+st.divider()
+st.markdown("### Pehle Ye Dekho - Hero Stock")
+all_names = []
+for x in stocks_list:
+    all_names.append(x[0])
+sel = st.selectbox("Apna Stock Chuno", all_names, index=0)
+sel_symbol = ""
+for x in stocks_list:
+    if x[0] == sel:
+        sel_symbol = x[1]
+
+d = yf.download(
+    sel_symbol,
+    period="5d",
+    interval="5m",
+    progress=False,
+    auto_adjust=False
+)
+if isinstance(d.columns, pd.MultiIndex):
+    d.columns = d.columns.get_level_values(0)
+d = d.reset_index()
+d["Date"] = pd.to_datetime(d["Datetime"]).dt.date
+today = d["Date"].iloc[-1]
+mask_today2 = d["Date"] == today
+today_df = d[mask_today2].copy()
+mask_prev2 = d["Date"] < today
+prev_df = d[mask_prev2]
+prev_last2 = prev_df["Date"].iloc[-1]
+mask_prevday2 = prev_df["Date"] == prev_last2
+prev_day2 = prev_df[mask_prevday2]
+prev_high = float(prev_day2["High"].max())
+prev_low = float(prev_day2["Low"].min())
+prev_close = float(prev_df["Close"].iloc[-1])
+prev_vol = int(prev_day2["Volume"].sum())
+curr_vol = int(today_df["Volume"].sum())
+vol_ratio = curr_vol / (prev_vol + 1)
+today_df["VWAP"] = today_df["Close"] * today_df["Volume"]
+today_df["VWAP"] = today_df["VWAP"].cumsum()
+today_df["VWAP"] = today_df["VWAP"] / today_df["Volume"].cumsum()
+today_df["RSI"] = calc_rsi(today_df["Close"])
