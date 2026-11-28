@@ -336,7 +336,7 @@ if not df_final.empty:
 st.markdown("### Intraday Scanner - Top 30")
 f1, f2, f3 = st.columns(3)
 with f1:
-    search = st.text_input("Search Stock", "")
+    search = st.text_input("Search Stock", key="search_box")
 with f2:
     sig_filter = st.selectbox("Filter by Signal", ["All", "Strong Buy", "Buy", "Strong Sell", "Sell", "Watch", "Neutral", "Wait", "Avoid"])
 with f3:
