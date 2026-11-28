@@ -158,7 +158,7 @@ c1, c2, c3, c4 = st.columns(4)
 c1.metric("NIFTY 50", round(n_curr, 2))
 c2.metric("Nifty Change", round(nifty_ch, 2))
 c3.metric("Nifty Trend", nifty_trend)
-c4.metric("Nifty VWAP", round(n_vwap_val, 2))
+c4.metric("Nifty VWAP", round(n_vwap_vpal, 2))
 with st.spinner("Loading Market Data..."):
     all_data = load_all()
     data_list = []
@@ -496,11 +496,7 @@ if sel_row is not None:
         st.info("Long above " + str(orb_h))
     if "Buy" not in sig and "Sell" not in sig:
         st.info("Short below " + str(orb_l))
-    tv_sym = sel
-    if sel == "ZOMATO":
-        tv_sym = "ETERNAL"
-    tv_full = "NSE:" + tv_sym
-        st.markdown("### Live Chart")
+    st.markdown("### Live Chart")
     tv_sym2 = sel
     if sel == "M&M":
         tv_sym2 = "M%26M"
@@ -508,13 +504,7 @@ if sel_row is not None:
         tv_sym2 = "ETERNAL"
     tv_link = "NSE:" + tv_sym2
     chart_html = """
-    <iframe src="https://s.tradingview.com/widgetembed/?symbol=SYM_HERE&interval=5&hidesidetoolbar=0&hidetoptoolbar=0&symboledit=1&saveimage=1&toolbarbg=f1f3f6&studies=[]&hideideas=1&theme=dark&style=1&timezone=Asia%2FKolkata&withdateranges=1&showpopupbutton=1&locale=en&range=1D"
-    width="100%"
-    height="600"
-    frameborder="0"
-    allowtransparency="true"
-    scrolling="no">
-    </iframe>
+    <iframe src="https://s.tradingview.com/widgetembed/?symbol=SYM_HERE&interval=5&hidesidetoolbar=0&hidetoptoolbar=0&symboledit=1&saveimage=1&toolbarbg=f1f3f6&studies=[]&hideideas=1&theme=dark&style=1&timezone=Asia%2FKolkata&withdateranges=1&showpopupbutton=1&locale=en&range=1D" width="100%" height="600" frameborder="0" allowtransparency="true" scrolling="no"></iframe>
     """
     chart_html = chart_html.replace("SYM_HERE", tv_link)
     components.html(chart_html, height=620)
